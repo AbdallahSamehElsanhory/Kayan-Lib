@@ -1,0 +1,154 @@
+openapi: 3.0.3
+info:
+  title: Library & Teacher Accounting System API
+  version: 1.0.0
+  description: Internal REST API for Kayan Library accounting system (Arabic RTL).
+servers:
+  - url: http://localhost:3000/api/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 100
+paths:
+  /health:
+    get:
+      security: []
+      summary: Service and database health check
+      responses:
+        '200': { description: OK }
+  /auth/login:
+    post:
+      security: []
+      summary: Authenticate internal user (OWNER or STAFF)
+      responses:
+        '200': { description: Returns bearer token and user info }
+        '401': { description: Invalid credentials }
+        '429': { description: Rate limited }
+  /auth/me:
+    get: { summary: Current authenticated user, responses: { '200': { description: OK } } }
+  /auth/logout:
+    post: { summary: Revoke current user sessions via token_version, responses: { '200': { description: OK } } }
+  /auth/change-password:
+    post: { summary: Change current user password, responses: { '200': { description: OK } } }
+  /dashboard/summary:
+    get: { summary: Separated financial KPIs and recent activity, responses: { '200': { description: OK } } }
+  /search:
+    get: { summary: Global search across teachers, books, and orders, responses: { '200': { description: OK } } }
+  /teachers:
+    get: { summary: List teachers with separated summary balances, responses: { '200': { description: OK } } }
+    post: { summary: Create teacher, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /teachers/{id}:
+    get: { summary: Teacher profile, summary, orders, payments, transactions, commissions, pricing, logs, responses: { '200': { description: OK } } }
+    patch: { summary: Update teacher profile, responses: { '200': { description: OK } } }
+  /teachers/{id}/deactivate:
+    post: { summary: Deactivate teacher, responses: { '200': { description: OK } } }
+  /teachers/{id}/reactivate:
+    post: { summary: Reactivate teacher, responses: { '200': { description: OK } } }
+  /teachers/{id}/books:
+    get: { summary: List teacher-book pricing agreements, responses: { '200': { description: OK } } }
+    post: { summary: Create/update teacher-book pricing agreement, responses: { '201': { description: Saved } } }
+  /teachers/{id}/books/{tbId}:
+    delete: { summary: Deactivate teacher-book pricing agreement, responses: { '200': { description: OK } } }
+  /teachers/{id}/account:
+    get: { summary: Teacher separate cash account summary, responses: { '200': { description: OK } } }
+  /books:
+    get: { summary: List books, responses: { '200': { description: OK } } }
+    post: { summary: Create book, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /books/{id}:
+    get: { summary: Book detail with pricing agreements, responses: { '200': { description: OK } } }
+    patch: { summary: Update book metadata, responses: { '200': { description: OK } } }
+  /books/{id}/deactivate:
+    post: { summary: Deactivate book, responses: { '200': { description: OK } } }
+  /books/{id}/reactivate:
+    post: { summary: Reactivate book, responses: { '200': { description: OK } } }
+  /teacher-orders:
+    get: { summary: List teacher orders, responses: { '200': { description: OK } } }
+    post: { summary: Create teacher order (immediate debt), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /teacher-orders/{id}:
+    get: { summary: Teacher order detail with items and allocations, responses: { '200': { description: OK } } }
+  /teacher-orders/{id}/cancel:
+    post: { summary: Cancel unpaid teacher order (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Cancelled } } }
+  /teacher-payments:
+    get: { summary: List teacher payments and allocation status, responses: { '200': { description: OK } } }
+    post: { summary: Record teacher payment, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /teacher-payments/{id}:
+    get: { summary: Payment detail and allocations, responses: { '200': { description: OK } } }
+  /teacher-payments/{id}/allocations:
+    post: { summary: Allocate payment across teacher orders, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Allocated } } }
+  /teacher-payments/{id}/allocations/{allocId}/reverse:
+    post: { summary: Reverse an allocation (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Reversed } } }
+  /deposits:
+    post: { summary: Cash account deposit, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /withdrawals:
+    post: { summary: Cash account withdrawal, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /account-transactions:
+    get: { summary: List cash account transactions, responses: { '200': { description: OK } } }
+  /account-transactions/{id}/reverse:
+    post: { summary: Reverse a deposit or withdrawal (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Reversed } } }
+  /student-orders:
+    get: { summary: List student orders, responses: { '200': { description: OK } } }
+    post: { summary: Create student order, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /student-orders/{id}:
+    get: { summary: Student order detail, responses: { '200': { description: OK } } }
+    patch: { summary: Update student order metadata, responses: { '200': { description: OK } } }
+  /student-payments:
+    post: { summary: Record student payment, parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /student-deliveries:
+    post: { summary: Record student delivery (partial or remaining), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /student-cancellations:
+    post: { summary: Cancel undelivered student order items (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Cancelled } } }
+  /student-refunds:
+    post: { summary: Refund eligible student overpayment (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Refunded } } }
+  /teacher-commissions:
+    get: { summary: List commissions, responses: { '200': { description: OK } } }
+  /teacher-commissions/{id}:
+    get: { summary: Commission detail and reversals, responses: { '200': { description: OK } } }
+  /commission-credits:
+    post: { summary: Credit pending commission to cash account (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Credited } } }
+  /teacher-commissions/bulk-credit:
+    post: { summary: Bulk credit pending commissions (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Credited } } }
+  /recoveries:
+    get: { summary: List open commission recoveries, responses: { '200': { description: OK } } }
+  /recovery-settlements:
+    post: { summary: Settle recovery (CASH or ACCOUNT, OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Settled } } }
+  /reports/{name}:
+    get: { summary: Run read-only report, responses: { '200': { description: OK } } }
+  /reports/{name}/export:
+    get: { summary: Export report as UTF-8 BOM CSV, responses: { '200': { description: CSV file } } }
+  /audit-logs:
+    get: { summary: List immutable audit logs (OWNER), responses: { '200': { description: OK } } }
+  /users:
+    get: { summary: List internal users (OWNER), responses: { '200': { description: OK } } }
+    post: { summary: Create internal user (OWNER), parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }], responses: { '201': { description: Created } } }
+  /users/{id}:
+    patch: { summary: Update user role/display name (OWNER), responses: { '200': { description: OK } } }
+  /users/{id}/deactivate:
+    post: { summary: Deactivate user and revoke sessions (OWNER), responses: { '200': { description: OK } } }
+  /users/{id}/reactivate:
+    post: { summary: Reactivate user (OWNER), responses: { '200': { description: OK } } }
+  /users/{id}/reset-password:
+    post: { summary: Reset user password and revoke sessions (OWNER), responses: { '200': { description: OK } } }
+  /settings:
+    get: { summary: Read non-secret settings (OWNER), responses: { '200': { description: OK } } }
+    patch: { summary: Update non-secret settings (OWNER), responses: { '200': { description: OK } } }
+  /telegram/settings:
+    get: { summary: Read masked Telegram settings (OWNER), responses: { '200': { description: OK } } }
+    post: { summary: Save encrypted Telegram bot token and chat ID (OWNER), responses: { '200': { description: OK } } }
+  /telegram/preview:
+    get: { summary: Preview teacher debt summary message (OWNER), responses: { '200': { description: OK } } }
+  /telegram/test:
+    post: { summary: Send Telegram test message (OWNER), responses: { '200': { description: OK } } }
+  /telegram/send:
+    post: { summary: Send previewed teacher debt summary to owner chat (OWNER), responses: { '200': { description: OK } } }

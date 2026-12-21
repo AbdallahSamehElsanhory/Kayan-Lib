@@ -1,0 +1,37 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { execFileSync } from 'node:child_process';
+const { server, pool } = await import('../src/server.js');
+test('teacher order, payment, allocation and commission', async () => {
+  execFileSync('node', ['scripts/create-owner.js'], { env: { ...process.env, OWNER_USERNAME: 'test', OWNER_PASSWORD: 'test-password-1' } });
+  await new Promise(r => server.listen(0, r));
+  const url = `http://127.0.0.1:${server.address().port}/api/v1/`; let token = '', n = 0;
+  const call = async (path, body, key = `test-key-${++n}`) => {
+    const r = await fetch(url + path, { method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { authorization: `Bearer ${token}`, 'idempotency-key': key } });
+    return { status: r.status, ...await r.json() };
+  };
+  assert.equal((await call('teachers')).status, 401);
+  token = (await call('auth/login', { username: 'test', password: 'test-password-1' })).data.token;
+  const teacherId = (await call('teachers', { name: 'أ. تجريبي' })).data.id, other = (await call('teachers', { name: 'آخر' })).data.id;
+  const mkBook = (code, owner, lib, sell) => call('books', { title: 'كتاب ' + code, bookCode: code, author: 'مؤلف', publisher: 'ناشر', ownerTeacherId: owner, libraryPrice: lib, sellingPrice: sell });
+  const b500 = (await mkBook('B500', teacherId, '500.00', '550.00')).data.id;
+  const b300 = (await mkBook('B300', teacherId, '300.00', '350.00')).data.id;
+  const b800 = (await mkBook('B800', teacherId, '800.00', '850.00')).data.id;
+  const bOther = (await mkBook('B50', other, '50.00', '60.00')).data.id;
+  const order = async (t, bk) => (await call('teacher-orders', { teacherId: t, items: [{ bookId: bk, quantity: 1 }] })).data.order_id;
+  const [a, b, c, foreign] = [await order(teacherId, b500), await order(teacherId, b300), await order(teacherId, b800), await order(other, bOther)];
+  const pay = { teacherId, amount: '1500' };
+  const p = (await call('teacher-payments', pay, 'payment-key-1')).data;
+  assert.equal((await call('teacher-payments', pay, 'payment-key-1')).data.id, p.id);
+  assert.equal((await call('teacher-payments', { ...pay, amount: '1' }, 'payment-key-1')).status, 409);
+  const alloc = list => call(`teacher-payments/${p.id}/allocations`, { allocations: list.map(([teacherOrderId, amount]) => ({ teacherOrderId, amount })) });
+  assert.equal((await alloc([[foreign, '10']])).error.code, 'ORDER_TEACHER_MISMATCH');
+  assert.equal((await alloc([[a, '501']])).error.code, 'ALLOCATION_EXCEEDS_ORDER_OUTSTANDING');
+  const both = await Promise.all([0, 1].map(() => alloc([[a, '500'], [b, '300'], [c, '700']])));
+  assert.deepEqual(both.map(r => r.status).sort(), [201, 409]);
+  const row = (await call('teachers')).data.find(t => t.id === teacherId);
+  assert.deepEqual([row.order_debt, row.cash_balance], ['100.00', '0.00']);
+  await pool.query(`INSERT INTO student_orders(teacher_id,student_name,status) VALUES($1,'طالب','RECORDED')`, [teacherId]);
+  await pool.query('INSERT INTO student_order_items(student_order_id,book_id,quantity,unit_sell_price,teacher_commission_per_copy) VALUES(1,$1,20,65,7)', [b500]);
+  const after = (await call('teachers')).data.find(t => t.id === teacherId);
+  assert.deepEqual([after.pending_commission, after.cash_balance], ['140.00', '0.00']);
+  server.closeAllConnections(); server.close(); await pool.end();
+});

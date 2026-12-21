@@ -1,0 +1,22 @@
+{
+  "name": "library-system",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Library & Teacher Accounting System (Arabic RTL, Node.js + PostgreSQL)",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch-path=src src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "create-owner": "node --env-file-if-exists=.env scripts/create-owner.js",
+    "check": "node --check src/server.js && node --check src/services.js && node --check src/stage2.js && node --check src/cancel.js && node --check src/telegram.js && node --check src/admin.js && node --check src/reports.js && node --check scripts/migrate.js && node --check scripts/seed.js && node --check scripts/create-owner.js && node --check public/js/api.js && node --check public/js/ui.js && node --check public/js/app.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.6.0"
+  },
+  "dependencies": {
+    "pg": "8.13.1"
+  }
+}
