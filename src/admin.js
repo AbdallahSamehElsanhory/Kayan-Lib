@@ -99,9 +99,50 @@ export async function changeOwnPassword(c, userId, b, username) {
 }
 
 // ------------------------------------------------------------
-// General Settings (non-secret; Telegram keys excluded)
+// General & Owner Contact Settings (non-secret; Telegram keys excluded)
 // ------------------------------------------------------------
-const ALLOWED_SETTINGS = new Set(['app_name', 'currency', 'receipt_footer']);
+const ALLOWED_SETTINGS = new Set([
+  'app_name',
+  'currency',
+  'receipt_footer',
+  'owner_contact_name',
+  'owner_contact_phone',
+  'owner_contact_whatsapp',
+  'owner_contact_email',
+]);
+
+const CONTACT_KEYS = [
+  'owner_contact_name',
+  'owner_contact_phone',
+  'owner_contact_whatsapp',
+  'owner_contact_email',
+];
+
+function validateSettingValue(k, raw) {
+  const val = optText(String(raw ?? ''), 200) ?? '';
+  if (!val) return '';
+  if (k === 'owner_contact_phone' || k === 'owner_contact_whatsapp') {
+    need(/^[0-9+\-\s()]{5,30}$/.test(val), 'INVALID_PHONE', 422);
+  }
+  if (k === 'owner_contact_email') {
+    need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), 'INVALID_EMAIL', 422);
+  }
+  return val;
+}
+
+export async function getOwnerContact(db) {
+  const rows = (await db.query(
+    `SELECT key, value FROM settings WHERE key = ANY($1::text[])`,
+    [CONTACT_KEYS]
+  )).rows;
+  const map = Object.fromEntries(rows.map(r => [r.key, r.value]));
+  return {
+    name: map.owner_contact_name || '',
+    phone: map.owner_contact_phone || '',
+    whatsapp: map.owner_contact_whatsapp || '',
+    email: map.owner_contact_email || '',
+  };
+}
 
 export async function getSettings(db, role) {
   ownerOnly(role);
@@ -115,7 +156,7 @@ export async function updateSettings(c, b, user, role) {
   ownerOnly(role);
   for (const [k, v] of Object.entries(b ?? {})) {
     if (!ALLOWED_SETTINGS.has(k)) continue;
-    const val = optText(String(v ?? ''), 200) ?? '';
+    const val = validateSettingValue(k, v);
     await c.query(
       'INSERT INTO settings(key, value, updated_at) VALUES($1, $2, now()) ON CONFLICT(key) DO UPDATE SET value=$2, updated_at=now()',
       [k, val]

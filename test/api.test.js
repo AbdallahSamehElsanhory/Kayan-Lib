@@ -11,7 +11,7 @@ test('teacher order, payment, allocation and commission', async () => {
   assert.equal((await call('teachers')).status, 401);
   token = (await call('auth/login', { username: 'test', password: 'test-password-1' })).data.token;
   const teacherId = (await call('teachers', { name: 'أ. تجريبي' })).data.id, other = (await call('teachers', { name: 'آخر' })).data.id;
-  const mkBook = (code, owner, lib, sell) => call('books', { title: 'كتاب ' + code, bookCode: code, author: 'مؤلف', publisher: 'ناشر', ownerTeacherId: owner, libraryPrice: lib, sellingPrice: sell });
+  const mkBook = (name, owner, lib, sell) => call('books', { title: 'كتاب ' + name, ownerTeacherId: owner, libraryPrice: lib, sellingPrice: sell });
   const b500 = (await mkBook('B500', teacherId, '500.00', '550.00')).data.id;
   const b300 = (await mkBook('B300', teacherId, '300.00', '350.00')).data.id;
   const b800 = (await mkBook('B800', teacherId, '800.00', '850.00')).data.id;

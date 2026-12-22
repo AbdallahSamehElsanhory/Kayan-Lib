@@ -1,0 +1,124 @@
+@import "tailwindcss";
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+
+:root {
+  /* Backgrounds */
+  --bg-app: #F6F7F3;
+  --bg-section: #EEF1EB;
+  --bg-card: #FFFFFF;
+  --bg-input: #FBFCFA;
+
+  /* Primary */
+  --primary: #174A3A;
+  --primary-interactive: #28745B;
+  --primary-hover: #215F4B;
+  --primary-soft: #E6F0E9;
+
+  /* Secondary */
+  --secondary: #76659A;
+  --secondary-soft: #EEEAF5;
+  --neutral-warm: #D9D8C9;
+
+  /* Typography */
+  --text-main: #202B28;
+  --text-secondary: #65716A;
+  --text-muted: #89938B;
+
+  /* Borders & Bento Radii */
+  --border: #E3E8E1;
+  --border-strong: #CDD5CA;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+
+  /* Financial & Status */
+  --status-success: #28745B;
+  --status-success-bg: #E6F0E9;
+  --status-warning: #98712D;
+  --status-warning-bg: #F6F0E2;
+  --status-error: #B34B4B;
+  --status-error-bg: #F8EBEB;
+  --status-info: #65716A;
+  --status-info-bg: #EEF1EB;
+
+  /* Premium Bento Elevation */
+  --shadow-sm: 0 1px 2px rgba(23, 74, 58, 0.04), 0 4px 12px rgba(23, 74, 58, 0.025);
+  --shadow-md: 0 6px 24px rgba(23, 74, 58, 0.06), 0 1px 3px rgba(23, 74, 58, 0.04);
+  --shadow-lg: 0 20px 48px rgba(23, 74, 58, 0.14);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(at 15% 10%, rgba(230, 240, 233, 0.65) 0px, transparent 48%),
+    radial-gradient(at 88% 92%, rgba(238, 234, 245, 0.55) 0px, transparent 45%);
+  background-attachment: fixed;
+  color: var(--text-main);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="ar"] body {
+  font-family: 'Baloo Bhaijaan 2', system-ui, -apple-system, sans-serif;
+}
+
+html[lang="en"] body {
+  font-family: 'National Park', system-ui, -apple-system, sans-serif;
+}
+
+/* Premium Bento Card & Tile Primitives */
+.bento-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.bento-tile {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 160ms ease, transform 160ms ease, border-color 160ms ease;
+}
+
+.bento-tile:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

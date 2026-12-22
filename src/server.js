@@ -246,6 +246,9 @@ export const server = http.createServer(async (req, res) => {
       const { rows, meta } = await admin.listAuditLogs(pool, query, u.role);
       return send(200, { data: rows, meta: { ...meta, requestId } });
     }
+    if (method === 'GET' && apiPath === 'owner-contact') {
+      return send(200, { data: await admin.getOwnerContact(pool), meta: { requestId } });
+    }
     if (method === 'GET' && apiPath === 'settings') {
       return send(200, { data: await admin.getSettings(pool, u.role), meta: { requestId } });
     }
@@ -420,6 +423,14 @@ export const server = http.createServer(async (req, res) => {
     }
 
     // Commissions & Recoveries & Account Transactions GET
+    if (method === 'GET' && apiPath === 'teacher-commissions/aggregated') {
+      const { rows } = await two.listAggregatedCommissions(pool, query, u);
+      return send(200, { data: rows, meta: { requestId } });
+    }
+    if (method === 'GET' && apiPath === 'teacher-commissions/book-details') {
+      const data = await two.getBookCommissionDetails(pool, query.get('teacherId'), query.get('bookId'), u);
+      return send(200, { data, meta: { requestId } });
+    }
     if (method === 'GET' && apiPath === 'teacher-commissions') {
       const { rows, meta } = await two.listCommissions(pool, query, u);
       return send(200, { data: rows, meta: { ...meta, requestId } });
@@ -471,6 +482,7 @@ export const server = http.createServer(async (req, res) => {
       withdrawals: two.withdraw,
       'commission-credits': two.creditCommission,
       'teacher-commissions/bulk-credit': two.bulkCreditCommissions,
+      'teacher-commissions/distribute-book': two.distributeBookCommissions,
       'recovery-settlements': tg.settleRecovery,
       'student-cancellations': three.cancelStudentOrder,
       'student-refunds': three.refundStudent,

@@ -63,9 +63,9 @@ test('complete workflows: pricing, custom dates, reversals, staff RBAC, reports,
   const t = tRes.data;
   const tUpd = await call(`teachers/${t.id}`, { method: 'PATCH', body: { name: 'أ. كمال محمد', notes: 'ملاحظة' } });
   assert.equal(tUpd.data.name, 'أ. كمال محمد');
-  const b = (await call('books', { body: { title: 'كتاب الاختبار', bookCode: 'ISBN-101', author: 'المؤلف', publisher: 'دار النشر', ownerTeacherId: t.id, libraryPrice: '45.00', sellingPrice: '53.00' } })).data;
-  const bUpd = await call(`books/${b.id}`, { method: 'PATCH', body: { author: 'المؤلف المحدث' } });
-  assert.equal(bUpd.data.author, 'المؤلف المحدث');
+  const b = (await call('books', { body: { title: 'كتاب الاختبار', ownerTeacherId: t.id, libraryPrice: '45.00', sellingPrice: '53.00' } })).data;
+  const bUpd = await call(`books/${b.id}`, { method: 'PATCH', body: { title: 'كتاب الاختبار المحدث' } });
+  assert.equal(bUpd.data.title, 'كتاب الاختبار المحدث');
 
   // Custom orderDate and paymentDate on teacher order & payment (unit price derived from stored book.library_price)
   const to = (await call('teacher-orders', {

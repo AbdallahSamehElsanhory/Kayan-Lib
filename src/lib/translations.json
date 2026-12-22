@@ -1,0 +1,2632 @@
+[
+  {
+    "key": "appName",
+    "ar": "مكتبة كيان",
+    "en": "Kayan Library",
+    "page": "General",
+    "context": "Brand title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "appSubtitle",
+    "ar": "نظام إدارة حسابات المدرسين وطلبات الطلاب",
+    "en": "Library & Teacher Accounting System",
+    "page": "General",
+    "context": "Application subtitle on login",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "internalSystem",
+    "ar": "نظام المحاسبة الداخلي",
+    "en": "Internal Accounting System",
+    "page": "Sidebar",
+    "context": "Sidebar subtitle",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "internalUseOnly",
+    "ar": "للاستخدام الداخلي من قِبل إدارة المكتبة فقط.",
+    "en": "For internal library administration use only.",
+    "page": "Login",
+    "context": "Login footnote",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "switchLang",
+    "ar": "English",
+    "en": "العربية",
+    "page": "Topbar",
+    "context": "Language switcher button",
+    "type": "Button",
+    "editable": false,
+    "notes": "Fixed toggle label"
+  },
+  {
+    "key": "currency",
+    "ar": "جنيه",
+    "en": "EGP",
+    "page": "General",
+    "context": "Currency label",
+    "type": "Unit",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "loginTitle",
+    "ar": "تسجيل الدخول",
+    "en": "Sign In",
+    "page": "Login",
+    "context": "Login heading",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "username",
+    "ar": "اسم المستخدم",
+    "en": "Username",
+    "page": "Login / Users",
+    "context": "Username field label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "usernamePlaceholder",
+    "ar": "اكتب اسم المستخدم",
+    "en": "Enter username",
+    "page": "Login",
+    "context": "Username placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "password",
+    "ar": "كلمة المرور",
+    "en": "Password",
+    "page": "Login",
+    "context": "Password field label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "loginBtn",
+    "ar": "دخول",
+    "en": "Sign In",
+    "page": "Login",
+    "context": "Submit login button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "logout",
+    "ar": "خروج",
+    "en": "Sign Out",
+    "page": "Sidebar",
+    "context": "Logout button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "changePassword",
+    "ar": "تغيير كلمة المرور",
+    "en": "Password",
+    "page": "Sidebar / Users",
+    "context": "Change password button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "currentPassword",
+    "ar": "كلمة المرور الحالية *",
+    "en": "Current Password *",
+    "page": "Auth Modal",
+    "context": "Current password input",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "newPassword",
+    "ar": "كلمة المرور الجديدة (10+ حروف) *",
+    "en": "New Password (10+ characters) *",
+    "page": "Auth Modal",
+    "context": "New password input",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "passwordChanged",
+    "ar": "تم تغيير كلمة المرور، سجّل دخولك من جديد.",
+    "en": "Password updated. Please sign in again.",
+    "page": "Auth Modal",
+    "context": "Success toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "roleOwner",
+    "ar": "صاحب المكتبة",
+    "en": "Owner",
+    "page": "Sidebar / Users",
+    "context": "OWNER role badge",
+    "type": "Badge",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "roleStaff",
+    "ar": "موظف",
+    "en": "Staff",
+    "page": "Sidebar / Users",
+    "context": "STAFF role badge",
+    "type": "Badge",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "roleTeacher",
+    "ar": "مدرس",
+    "en": "Teacher",
+    "page": "Sidebar / Users",
+    "context": "TEACHER role badge",
+    "type": "Badge",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grpGeneral",
+    "ar": "عام",
+    "en": "General",
+    "page": "Sidebar",
+    "context": "Nav group",
+    "type": "Group",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grpBasic",
+    "ar": "الإدارة الأساسية",
+    "en": "Master Data",
+    "page": "Sidebar",
+    "context": "Nav group",
+    "type": "Group",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grpTeacherAcc",
+    "ar": "حسابات المدرسين",
+    "en": "Teacher Accounts",
+    "page": "Sidebar",
+    "context": "Nav group",
+    "type": "Group",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grpStudents",
+    "ar": "الطلاب والعمولات",
+    "en": "Students & Commissions",
+    "page": "Sidebar",
+    "context": "Nav group",
+    "type": "Group",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grpAdmin",
+    "ar": "المتابعة والإدارة",
+    "en": "Reports & Administration",
+    "page": "Sidebar",
+    "context": "Nav group",
+    "type": "undefined",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navDashboard",
+    "ar": "لوحة التحكم",
+    "en": "Dashboard",
+    "page": "Sidebar / Dashboard",
+    "context": "Nav item & page title",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subDashboard",
+    "ar": "ملخص الأرصدة والطلبات منفصلة عن بعض",
+    "en": "Separated overview of balances and orders",
+    "page": "Dashboard",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navTeachers",
+    "ar": "المدرسين",
+    "en": "Teachers",
+    "page": "Sidebar / Teachers",
+    "context": "Nav item & column",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subTeachers",
+    "ar": "إدارة المدرسين والمديونية والرصيد المتاح",
+    "en": "Manage teachers, debts, and available balances",
+    "page": "Teachers",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navBooks",
+    "ar": "الكتب والمذكرات",
+    "en": "Books",
+    "page": "Sidebar / Books",
+    "context": "Nav item & column",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subBooks",
+    "ar": "الكتب المملوكة للمدرسين وأسعارها",
+    "en": "Teacher-owned books and pricing",
+    "page": "Books",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navTeacherOrders",
+    "ar": "طلبات المدرسين",
+    "en": "Teacher Orders",
+    "page": "Sidebar / Teacher Orders",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subTeacherOrders",
+    "ar": "تتحسب مديونية على المدرس أول ما تتسجل",
+    "en": "Orders create immediate debt upon registration",
+    "page": "Teacher Orders",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navTeacherPayments",
+    "ar": "دفعات المدرسين",
+    "en": "Teacher Payments",
+    "page": "Sidebar / Teacher Payments",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subTeacherPayments",
+    "ar": "تسجيل الدفعات وتوزيعها على الطلبات",
+    "en": "Record payments and allocate across orders",
+    "page": "Teacher Payments",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navCashAccount",
+    "ar": "الرصيد والحساب النقدي",
+    "en": "Cash Account",
+    "page": "Sidebar / Cash Account",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subCashAccount",
+    "ar": "إيداعات وسحوبات ودفع المديونية من الرصيد المتاح",
+    "en": "Deposits, withdrawals, and debt settlement",
+    "page": "Cash Account",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navStudentOrders",
+    "ar": "طلبات الطلاب",
+    "en": "Student Orders",
+    "page": "Sidebar / Student Orders",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subStudentOrders",
+    "ar": "تسجيل الطلبات وتأكيد الاستلام والدفع",
+    "en": "Create student orders and confirm receipt",
+    "page": "Student Orders",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navCommissions",
+    "ar": "عمولات المدرسين",
+    "en": "Commissions",
+    "page": "Sidebar / Commissions",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subCommissions",
+    "ar": "العمولات المعلقة والمؤكدة والمضافة للرصيد",
+    "en": "Pending, confirmed, and credited commissions",
+    "page": "Commissions",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navReports",
+    "ar": "التقارير والتصدير",
+    "en": "Reports & Export",
+    "page": "Sidebar / Reports",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subReports",
+    "ar": "تقارير مالية مفصلة مع تصدير CSV",
+    "en": "Financial reports with CSV export",
+    "page": "Reports",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navAuditLogs",
+    "ar": "سجل العمليات",
+    "en": "Audit Log",
+    "page": "Sidebar / Audit Logs",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subAuditLogs",
+    "ar": "سجل كامل غير قابل للتعديل أو المسح",
+    "en": "Immutable history of all operations",
+    "page": "Audit Logs",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navUsers",
+    "ar": "المستخدمين",
+    "en": "Users",
+    "page": "Sidebar / Users",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subUsers",
+    "ar": "إدارة حسابات الموظفين والمدرسين",
+    "en": "Manage owner, staff, and teacher accounts",
+    "page": "Users",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navSettings",
+    "ar": "الإعدادات وتيليجرام",
+    "en": "Settings & Telegram",
+    "page": "Sidebar / Settings",
+    "context": "Nav item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subSettings",
+    "ar": "إعدادات المكتبة وتقارير تيليجرام للمدرسين",
+    "en": "Library settings and Telegram teacher reports",
+    "page": "Settings",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "searchPlaceholder",
+    "ar": "ابحث عن مدرس، كتاب، أو طلب...",
+    "en": "Search teacher, book, or order...",
+    "page": "Topbar",
+    "context": "Global search input",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "refresh",
+    "ar": "تحديث",
+    "en": "Refresh",
+    "page": "Topbar",
+    "context": "Refresh button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "loading",
+    "ar": "جاري تحميل البيانات...",
+    "en": "Loading data...",
+    "page": "Common",
+    "context": "Loading indicator",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "saving",
+    "ar": "جاري الحفظ...",
+    "en": "Saving...",
+    "page": "Common",
+    "context": "Submit loading text",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "save",
+    "ar": "حفظ",
+    "en": "Save",
+    "page": "Common",
+    "context": "Save button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "confirmAction",
+    "ar": "تأكيد العملية",
+    "en": "Confirm",
+    "page": "Common",
+    "context": "Confirmation button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "cancelAction",
+    "ar": "إلغاء العملية",
+    "en": "Cancel",
+    "page": "Common",
+    "context": "Cancel button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "close",
+    "ar": "إغلاق",
+    "en": "Close",
+    "page": "Common",
+    "context": "Close modal button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "edit",
+    "ar": "تعديل",
+    "en": "Edit",
+    "page": "Common",
+    "context": "Edit row button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "delete",
+    "ar": "حذف",
+    "en": "Remove",
+    "page": "Common",
+    "context": "Remove item button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "open",
+    "ar": "فتح",
+    "en": "Open",
+    "page": "Common",
+    "context": "Open record button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "details",
+    "ar": "التفاصيل",
+    "en": "Details",
+    "page": "Common",
+    "context": "Details button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "activate",
+    "ar": "تفعيل",
+    "en": "Activate",
+    "page": "Common",
+    "context": "Reactivate entity",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "deactivate",
+    "ar": "إيقاف",
+    "en": "Deactivate",
+    "page": "Common",
+    "context": "Deactivate entity",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "active",
+    "ar": "شغال",
+    "en": "Active",
+    "page": "Common",
+    "context": "Active status badge",
+    "type": "Badge",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "inactive",
+    "ar": "موقوف",
+    "en": "Inactive",
+    "page": "Common",
+    "context": "Inactive status badge",
+    "type": "Badge",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "all",
+    "ar": "الكل",
+    "en": "All",
+    "page": "Filters",
+    "context": "All filter option",
+    "type": "Filter",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "allStatuses",
+    "ar": "كل الحالات",
+    "en": "All Statuses",
+    "page": "Filters",
+    "context": "Status filter option",
+    "type": "Filter",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "allTeachers",
+    "ar": "كل المدرسين",
+    "en": "All Teachers",
+    "page": "Filters",
+    "context": "Teacher filter option",
+    "type": "Filter",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseTeacher",
+    "ar": "— اختر المدرس —",
+    "en": "— Select Teacher —",
+    "page": "Forms",
+    "context": "Select placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseBook",
+    "ar": "— اختر الكتاب —",
+    "en": "— Select Book —",
+    "page": "Forms",
+    "context": "Select placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "noData",
+    "ar": "مفيش بيانات حالياً",
+    "en": "No records found",
+    "page": "Common",
+    "context": "Empty table heading",
+    "type": "Empty State",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "noDataHint",
+    "ar": "مفيش سجلات مطابقة للبحث ده.",
+    "en": "No records match the current filter.",
+    "page": "Common",
+    "context": "Empty table subtitle",
+    "type": "Empty State",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "notes",
+    "ar": "ملاحظات",
+    "en": "Notes",
+    "page": "Forms / Tables",
+    "context": "Notes column/field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "date",
+    "ar": "التاريخ",
+    "en": "Date",
+    "page": "Forms / Tables",
+    "context": "Date column/field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "amount",
+    "ar": "المبلغ (جنيه)",
+    "en": "Amount (EGP)",
+    "page": "Forms / Tables",
+    "context": "Monetary amount",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "method",
+    "ar": "طريقة الدفع",
+    "en": "Payment Method",
+    "page": "Forms / Tables",
+    "context": "Payment method selector",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "reference",
+    "ar": "رقم المرجع",
+    "en": "Reference",
+    "page": "Forms",
+    "context": "Payment reference",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "status",
+    "ar": "الحالة",
+    "en": "Status",
+    "page": "Tables",
+    "context": "Status column header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "backToList",
+    "ar": "رجوع للقائمة",
+    "en": "Back to List",
+    "page": "Teacher Details",
+    "context": "Back button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "savedOk",
+    "ar": "تم الحفظ بنجاح",
+    "en": "Saved successfully",
+    "page": "Common",
+    "context": "Success toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "updatedOk",
+    "ar": "تم التحديث بنجاح",
+    "en": "Updated successfully",
+    "page": "Common",
+    "context": "Update toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "dashNotice",
+    "ar": "تنبيه محاسبي: المديونية والرصيد المتاح والعمولات منفصلة تماماً ولا يتم دمجها في رقم واحد.",
+    "en": "Accounting rule: Order debt, available cash balance, and commissions are strictly separated and never merged.",
+    "page": "Dashboard",
+    "context": "Separation notice",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiTeacherDebt",
+    "ar": "مديونية المدرسين للمكتبة",
+    "en": "Teacher Order Debt",
+    "page": "Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiTeacherDebtNote",
+    "ar": "المبلغ المتبقي من طلبات المدرسين",
+    "en": "Remaining unpaid teacher orders",
+    "page": "Dashboard",
+    "context": "KPI subtitle",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiUnallocated",
+    "ar": "دفعات مدرسين غير موزعة",
+    "en": "Unallocated Payments",
+    "page": "Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiUnallocatedNote",
+    "ar": "فلوس مستلمة ولسه ما اتوزعتش على طلبات",
+    "en": "Received payments not yet allocated",
+    "page": "Dashboard",
+    "context": "KPI subtitle",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiCashBalance",
+    "ar": "الرصيد المتاح للمدرسين",
+    "en": "Available Cash Balance",
+    "page": "Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiCashBalanceNote",
+    "ar": "رصيد الحساب النقدي المنفصل",
+    "en": "Separate teacher cash account",
+    "page": "Dashboard",
+    "context": "KPI subtitle",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiConfirmedComm",
+    "ar": "عمولات مؤكدة غير موزعة",
+    "en": "Confirmed Undistributed Commissions",
+    "page": "Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiConfirmedCommNote",
+    "ar": "طلبات مستلمة لسه ما اتضافتش للرصيد المتاح",
+    "en": "Received orders not yet credited to cash",
+    "page": "Dashboard",
+    "context": "KPI subtitle",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiPendingComm",
+    "ar": "عمولات معلقة (قيد الاستلام)",
+    "en": "Pending Commissions",
+    "page": "Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiPendingCommNote",
+    "ar": "طلبات طلاب لسه ما اتسلمتش",
+    "en": "Student orders awaiting receipt",
+    "page": "Dashboard",
+    "context": "KPI subtitle",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiStudentOut",
+    "ar": "المبلغ المتبقي على الطلاب",
+    "en": "Student Receivables",
+    "page": "Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiStudentSalesPrefix",
+    "ar": "إجمالي المبيعات",
+    "en": "Total sales",
+    "page": "Dashboard",
+    "context": "KPI subtitle prefix",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiRecentOps",
+    "ar": "آخر العمليات",
+    "en": "Recent Activity",
+    "page": "Dashboard",
+    "context": "Section title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiRecentOpsSub",
+    "ar": "أحدث 12 عملية اتسجلت في السيستم",
+    "en": "Latest 12 recorded actions",
+    "page": "Dashboard",
+    "context": "Section subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiQuickActions",
+    "ar": "إجراءات سريعة",
+    "en": "Quick Actions",
+    "page": "Dashboard",
+    "context": "Section title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "kpiQuickActionsSub",
+    "ar": "وصول سريع لأكتر العمليات استخداماً",
+    "en": "Shortcuts to frequent operations",
+    "page": "Dashboard",
+    "context": "Section subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "activeTeachers",
+    "ar": "مدرسين شغالين",
+    "en": "Active Teachers",
+    "page": "Dashboard",
+    "context": "Count label",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "activeBooks",
+    "ar": "كتب شغالة",
+    "en": "Active Books",
+    "page": "Dashboard",
+    "context": "Count label",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherDashNotice",
+    "ar": "ملخص حسابك في المكتبة — المديونية والرصيد المتاح والعمولات منفصلة تماماً.",
+    "en": "Your account summary — order debt, available balance, and commissions are strictly separate.",
+    "page": "Teacher Dashboard",
+    "context": "Teacher notice",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "myDebt",
+    "ar": "مديونيتك للمكتبة",
+    "en": "Your Order Debt",
+    "page": "Teacher Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "myUnallocated",
+    "ar": "دفعات غير موزعة",
+    "en": "Unallocated Payments",
+    "page": "Teacher Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "myCashBalance",
+    "ar": "رصيدك المتاح",
+    "en": "Available Balance",
+    "page": "Teacher Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "myConfirmedComm",
+    "ar": "عمولات مؤكدة غير موزعة",
+    "en": "Confirmed Undistributed Commissions",
+    "page": "Teacher Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "myPendingComm",
+    "ar": "عمولات معلقة (قيد الاستلام)",
+    "en": "Pending Commissions",
+    "page": "Teacher Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "myCreditedComm",
+    "ar": "عمولات اتضافت لرصيدك",
+    "en": "Credited Commissions",
+    "page": "Teacher Dashboard",
+    "context": "KPI card title",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnNewTeacherOrder",
+    "ar": "طلب مدرس جديد",
+    "en": "New Teacher Order",
+    "page": "Actions",
+    "context": "Create teacher order button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnRecordPayment",
+    "ar": "تسجيل دفعة مدرس",
+    "en": "Record Payment",
+    "page": "Actions",
+    "context": "Record teacher payment button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnNewStudentOrder",
+    "ar": "طلب طالب جديد",
+    "en": "New Student Order",
+    "page": "Actions",
+    "context": "Create student order button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnDeposit",
+    "ar": "إيداع في الرصيد",
+    "en": "Deposit Cash",
+    "page": "Actions",
+    "context": "Cash deposit button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnWithdraw",
+    "ar": "سحب من الرصيد",
+    "en": "Withdraw Cash",
+    "page": "Actions",
+    "context": "Cash withdrawal button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnAddTeacher",
+    "ar": "إضافة مدرس",
+    "en": "Add Teacher",
+    "page": "Actions",
+    "context": "Add teacher button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnAddBook",
+    "ar": "إضافة كتاب",
+    "en": "Add Book",
+    "page": "Actions",
+    "context": "Add book button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnReviewCommissions",
+    "ar": "مراجعة العمولات",
+    "en": "Review Commissions",
+    "page": "Dashboard",
+    "context": "Quick action button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherName",
+    "ar": "اسم المدرس *",
+    "en": "Teacher Name *",
+    "page": "Teachers",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "phone",
+    "ar": "رقم التليفون",
+    "en": "Phone",
+    "page": "Teachers",
+    "context": "Form field & table header",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "whatsapp",
+    "ar": "واتساب",
+    "en": "WhatsApp",
+    "page": "Teachers",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "email",
+    "ar": "الإيميل",
+    "en": "Email",
+    "page": "Teachers",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "searchTeacherPh",
+    "ar": "ابحث بالاسم أو التليفون...",
+    "en": "Search by name or phone...",
+    "page": "Teachers",
+    "context": "Search placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "activeOnly",
+    "ar": "شغال فقط",
+    "en": "Active Only",
+    "page": "Teachers",
+    "context": "Status filter",
+    "type": "Filter",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "inactiveOnly",
+    "ar": "موقوف فقط",
+    "en": "Inactive Only",
+    "page": "Teachers",
+    "context": "Status filter",
+    "type": "Filter",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "editTeacher",
+    "ar": "تعديل بيانات المدرس",
+    "en": "Edit Teacher",
+    "page": "Teachers",
+    "context": "Modal title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "addTeacher",
+    "ar": "إضافة مدرس",
+    "en": "Add Teacher",
+    "page": "Teachers",
+    "context": "Modal title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "settleDebtBtn",
+    "ar": "دفع المديونية",
+    "en": "Pay Debt",
+    "page": "Teachers / Cash Account",
+    "context": "Settle debt button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "sendTelegramBtn",
+    "ar": "إرسال تقرير تيليجرام للمدرس",
+    "en": "Send Telegram Report",
+    "page": "Teachers / Settings",
+    "context": "Telegram preview button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tabOverview",
+    "ar": "نظرة عامة",
+    "en": "Overview",
+    "page": "Teacher Details",
+    "context": "Tab title",
+    "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tabOrders",
+    "ar": "الطلبات",
+    "en": "Orders",
+    "page": "Teacher Details",
+    "context": "Tab title",
+    "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tabPayments",
+    "ar": "الدفعات",
+    "en": "Payments",
+    "page": "Teacher Details",
+    "context": "Tab title",
+    "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tabAccount",
+    "ar": "الرصيد والحساب النقدي",
+    "en": "Cash Account",
+    "page": "Teacher Details",
+    "context": "Tab title",
+    "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tabCommissions",
+    "ar": "العمولات",
+    "en": "Commissions",
+    "page": "Teacher Details",
+    "context": "Tab title",
+    "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tabBooks",
+    "ar": "الكتب المملوكة",
+    "en": "Owned Books",
+    "page": "Teacher Details",
+    "context": "Tab title",
+    "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "bookTitle",
+    "ar": "اسم الكتاب *",
+    "en": "Book Title *",
+    "page": "Books",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "ownerTeacher",
+    "ar": "المدرس المالك *",
+    "en": "Owner Teacher *",
+    "page": "Books",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "sellingPrice",
+    "ar": "سعر البيع للطالب (جنيه) *",
+    "en": "Selling Price (EGP) *",
+    "page": "Books",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "libraryPrice",
+    "ar": "سعر المكتبة (جنيه) *",
+    "en": "Library Price (EGP) *",
+    "page": "Books",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherCommission",
+    "ar": "عمولة المدرس للنسخة (جنيه) *",
+    "en": "Teacher Commission (EGP) *",
+    "page": "Books",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "commissionHint",
+    "ar": "تعديل العمولة بيعدّل سعر البيع تلقائي مع ثبات سعر المكتبة.",
+    "en": "Editing commission updates Selling Price automatically while keeping Library Price fixed.",
+    "page": "Books",
+    "context": "Form hint",
+    "type": "Hint",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pricingNotice",
+    "ar": "الأسعار دي بتتثبت للطلبات الجديدة بس ومش بتغيّر أي طلبات أو عمولات قديمة.",
+    "en": "Prices apply to new orders only and never overwrite historical orders or commissions.",
+    "page": "Books",
+    "context": "Form notice",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "addBook",
+    "ar": "إضافة كتاب",
+    "en": "Add Book",
+    "page": "Books",
+    "context": "Modal title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "editBook",
+    "ar": "تعديل الكتاب",
+    "en": "Edit Book",
+    "page": "Books",
+    "context": "Modal title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "searchBookPh",
+    "ar": "ابحث باسم الكتاب...",
+    "en": "Search by book title...",
+    "page": "Books",
+    "context": "Search placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "needTeacherFirst",
+    "ar": "لازم تسجل مدرس واحد على الأقل قبل ما تضيف كتاب.",
+    "en": "Please register at least one active teacher before adding a book.",
+    "page": "Books",
+    "context": "Validation toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "settleDebtTitle",
+    "ar": "دفع المديونية من الرصيد المتاح",
+    "en": "Settle Teacher Debt from Available Balance",
+    "page": "Debt Settlement",
+    "context": "Modal title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "outstandingDebt",
+    "ar": "المديونية",
+    "en": "Outstanding Debt",
+    "page": "Debt Settlement",
+    "context": "KPI label",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "availableBalance",
+    "ar": "الرصيد المتاح",
+    "en": "Available Balance",
+    "page": "Debt Settlement",
+    "context": "KPI label",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "amountToSettle",
+    "ar": "المبلغ المطلوب دفعه (جنيه) *",
+    "en": "Amount to Settle (EGP) *",
+    "page": "Debt Settlement",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "settleNotice",
+    "ar": "هيتخصم المبلغ من الرصيد المتاح للمدرس ويتوزع على طلبات المديونية المفتوحة مع تسجيل قيد محاسبي كامل.",
+    "en": "Deducts from the teacher’s available cash balance and allocates to open debt orders atomically.",
+    "page": "Debt Settlement",
+    "context": "Confirmation notice",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "noDebtOrBalance",
+    "ar": "مفيش مديونية مفتوحة أو الرصيد المتاح صفر.",
+    "en": "No open debt or available balance is zero.",
+    "page": "Debt Settlement",
+    "context": "Info toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "autoAllocateHint",
+    "ar": "تقدر تدخل مبلغ إجمالي للتوزيع التلقائي على الأقدم، أو توزع يدوي على الطلبات تحت:",
+    "en": "Enter a total amount for oldest-first settlement, or allocate to specific orders below:",
+    "page": "Debt Settlement",
+    "context": "Form hint",
+    "type": "Hint",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "settledOk",
+    "ar": "تم دفع المديونية وتحديث الأرصدة بنجاح",
+    "en": "Debt settled and balances updated successfully",
+    "page": "Debt Settlement",
+    "context": "Success toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "orderNumber",
+    "ar": "رقم الطلب",
+    "en": "Order #",
+    "page": "Orders",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "total",
+    "ar": "الإجمالي",
+    "en": "Total",
+    "page": "Orders",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "paid",
+    "ar": "المدفوع",
+    "en": "Paid",
+    "page": "Orders",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "remaining",
+    "ar": "المبلغ المتبقي",
+    "en": "Remaining",
+    "page": "Orders",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "allocated",
+    "ar": "الموزع",
+    "en": "Allocated",
+    "page": "Payments",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "unallocated",
+    "ar": "غير موزع",
+    "en": "Unallocated",
+    "page": "Payments",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "allocate",
+    "ar": "توزيع",
+    "en": "Allocate",
+    "page": "Payments",
+    "context": "Allocate button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "reverse",
+    "ar": "عكس",
+    "en": "Reverse",
+    "page": "Payments / Cash",
+    "context": "Reverse button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "cancelOrder",
+    "ar": "إلغاء الطلب",
+    "en": "Cancel Order",
+    "page": "Teacher Orders",
+    "context": "Cancel order button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "reasonPrompt",
+    "ar": "سبب العملية *",
+    "en": "Reason *",
+    "page": "Dialogs",
+    "context": "Reason input label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "studentName",
+    "ar": "اسم الطالب *",
+    "en": "Student Name *",
+    "page": "Student Orders",
+    "context": "Form field & header",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "studentPhone",
+    "ar": "تليفون الطالب",
+    "en": "Student Phone",
+    "page": "Student Orders",
+    "context": "Form field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "quantity",
+    "ar": "الكمية",
+    "en": "Qty",
+    "page": "Orders",
+    "context": "Table header & field",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "fixedSellPrice",
+    "ar": "سعر البيع المثبت",
+    "en": "Fixed Selling Price",
+    "page": "Student Orders",
+    "context": "Readonly price label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "fixedLibPrice",
+    "ar": "سعر المكتبة المثبت",
+    "en": "Fixed Library Price",
+    "page": "Teacher Orders",
+    "context": "Readonly price label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "paymentStatus",
+    "ar": "السداد",
+    "en": "Payment",
+    "page": "Student Orders",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "deliveryStatus",
+    "ar": "الاستلام",
+    "en": "Receipt",
+    "page": "Student Orders",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "receiveBtn",
+    "ar": "تم الاستلام",
+    "en": "Received",
+    "page": "Student Orders",
+    "context": "Unified receive button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "receiveTitle",
+    "ar": "تأكيد استلام وسداد الطلب",
+    "en": "Confirm Receipt & Payment",
+    "page": "Student Orders",
+    "context": "Modal title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "receiveNotice",
+    "ar": "العملية دي بتأكد استلام الطالب للكتب ودفع المبلغ المتبقي وتأكيد عمولة المدرس في خطوة واحدة.",
+    "en": "Marks the order as delivered and paid, and confirms teacher commissions in one atomic step.",
+    "page": "Student Orders",
+    "context": "Notice",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "receivedOk",
+    "ar": "تم تأكيد الاستلام والسداد والعمولة بنجاح",
+    "en": "Order marked as received, paid, and commissions confirmed",
+    "page": "Student Orders",
+    "context": "Success toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "cancelUndeliveredBtn",
+    "ar": "إلغاء غير المسلّم",
+    "en": "Cancel Undelivered",
+    "page": "Student Orders",
+    "context": "Cancel button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "refundStudentBtn",
+    "ar": "رد مبلغ للطالب",
+    "en": "Refund Student",
+    "page": "Student Orders",
+    "context": "Refund button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "refundDue",
+    "ar": "مستحق رده للطالب",
+    "en": "Refund Due",
+    "page": "Student Orders",
+    "context": "KPI label",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "refunded",
+    "ar": "اترد للطالب",
+    "en": "Refunded",
+    "page": "Student Orders",
+    "context": "KPI note",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "creditToBalance",
+    "ar": "إضافة للرصيد المتاح",
+    "en": "Credit to Balance",
+    "page": "Commissions",
+    "context": "Credit button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "commAggSubtitle",
+    "ar": "إجمالي العمولات المؤكدة غير الموزعة مجمعة حسب المدرس والكتاب.",
+    "en": "Total confirmed undistributed commissions grouped by teacher and book.",
+    "page": "Commissions",
+    "context": "Page subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "totalOutstandingComm",
+    "ar": "إجمالي العمولة المستحقة للكتاب",
+    "en": "Total Outstanding Commission",
+    "page": "Commissions",
+    "context": "Table header & KPI",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "ordersCount",
+    "ar": "عدد الطلبات",
+    "en": "Orders Count",
+    "page": "Commissions",
+    "context": "KPI label",
+    "type": "KPI",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "commPerCopy",
+    "ar": "العمولة/نسخة",
+    "en": "Commission / Copy",
+    "page": "Commissions",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "orderTotalComm",
+    "ar": "إجمالي عمولة الطلب",
+    "en": "Order Commission",
+    "page": "Commissions",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "alreadyDistributed",
+    "ar": "الموزع سابقاً",
+    "en": "Already Distributed",
+    "page": "Commissions",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "remainingEligible",
+    "ar": "المتبقي للتوزيع",
+    "en": "Remaining Eligible",
+    "page": "Commissions",
+    "context": "Table header",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "distributeFullBtn",
+    "ar": "توزيع العمولة بالكامل",
+    "en": "Distribute Full Commission",
+    "page": "Commissions",
+    "context": "Full distribution button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "distributeConfirmMsg",
+    "ar": "هل أنت متأكد من توزيع كامل العمولة المؤهلة المستحقة لهذا الكتاب وإضافتها إلى الرصيد المتاح للمدرس؟",
+    "en": "Confirm distributing the full currently eligible commission for this book into the teacher’s available cash balance?",
+    "page": "Commissions",
+    "context": "Confirmation dialog message",
+    "type": "Dialog",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "distributedOk",
+    "ar": "تم توزيع العمولة بالكامل وإضافتها لرصيد المدرس بنجاح",
+    "en": "Full book commission distributed to teacher balance successfully",
+    "page": "Commissions",
+    "context": "Success toast",
+    "type": "Notification",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "runReport",
+    "ar": "عرض التقرير",
+    "en": "Run Report",
+    "page": "Reports",
+    "context": "Run report button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "print",
+    "ar": "طباعة",
+    "en": "Print",
+    "page": "Reports",
+    "context": "Print button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "exportCsv",
+    "ar": "تصدير CSV",
+    "en": "Export CSV",
+    "page": "Reports",
+    "context": "Export CSV button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "rep_teachers_summary",
+    "ar": "الملخص المالي للمدرسين",
+    "en": "Teachers Financial Summary",
+    "page": "Reports",
+    "context": "Report option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "rep_teacher_debt",
+    "ar": "مديونية طلبات المدرسين",
+    "en": "Teacher Order Debt",
+    "page": "Reports",
+    "context": "Report option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "rep_student_sales",
+    "ar": "مبيعات وطلبات الطلاب",
+    "en": "Student Sales",
+    "page": "Reports",
+    "context": "Report option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "rep_student_collections",
+    "ar": "تحصيلات الطلاب",
+    "en": "Student Collections",
+    "page": "Reports",
+    "context": "Report option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "rep_cash_ledger",
+    "ar": "كشف الحساب النقدي",
+    "en": "Teacher Cash Ledger",
+    "page": "Reports",
+    "context": "Report option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "rep_commissions",
+    "ar": "تقرير العمولات",
+    "en": "Commissions Report",
+    "page": "Reports",
+    "context": "Report option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tgReportType",
+    "ar": "نوع التقرير للمدرس",
+    "en": "Teacher Report Type",
+    "page": "Telegram",
+    "context": "Report type selector",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tgFinancial",
+    "ar": "تقرير الحساب المالي للمدرس",
+    "en": "Teacher Financial Report",
+    "page": "Telegram",
+    "context": "Report type option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "tgInventory",
+    "ar": "تقرير جردي كامل للمدرس",
+    "en": "Full Teacher Inventory Report",
+    "page": "Telegram",
+    "context": "Report type option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "copyMessage",
+    "ar": "نسخ الرسالة",
+    "en": "Copy Message",
+    "page": "Telegram",
+    "context": "Copy button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "sendTelegram",
+    "ar": "إرسال عبر تيليجرام",
+    "en": "Send via Telegram",
+    "page": "Telegram",
+    "context": "Send button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "testConnection",
+    "ar": "اختبار الاتصال",
+    "en": "Test Connection",
+    "page": "Settings",
+    "context": "Test Telegram connection button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "botTokenLabel",
+    "ar": "رمز البوت (اتركه فارغاً للإبقاء على المحفوظ)",
+    "en": "Bot Token (leave blank to keep saved)",
+    "page": "Settings",
+    "context": "Bot token input",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chatIdLabel",
+    "ar": "معرّف محادثة تيليجرام (Chat ID) *",
+    "en": "Telegram Chat ID *",
+    "page": "Settings",
+    "context": "Chat ID input",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "contactAdmin",
+    "ar": "تواصل مع صاحب المكتبة",
+    "en": "Contact Admin",
+    "page": "Settings / Footer",
+    "context": "Owner contact section title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "technicalSupport",
+    "ar": "الدعم الفني",
+    "en": "Technical Support",
+    "page": "Footer",
+    "context": "ARC Agency support section title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "contactName",
+    "ar": "الاسم",
+    "en": "Name",
+    "page": "Settings / Footer",
+    "context": "Contact name",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "contactPhone",
+    "ar": "رقم الهاتف",
+    "en": "Phone Number",
+    "page": "Settings / Footer",
+    "context": "Contact phone",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "contactWhatsapp",
+    "ar": "واتساب",
+    "en": "WhatsApp",
+    "page": "Settings / Footer",
+    "context": "Contact WhatsApp",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "contactEmail",
+    "ar": "البريد الإلكتروني",
+    "en": "Email",
+    "page": "Settings / Footer",
+    "context": "Contact email",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "contactWebsite",
+    "ar": "الموقع الإلكتروني",
+    "en": "Website",
+    "page": "Footer",
+    "context": "Website link label",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "saveChanges",
+    "ar": "حفظ التعديلات",
+    "en": "Save Changes",
+    "page": "Settings",
+    "context": "Save settings button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "poweredByArc",
+    "ar": "Powered By ARC Agency",
+    "en": "Powered By ARC Agency",
+    "page": "Footer",
+    "context": "Fixed ARC Agency branding",
+    "type": "Branding",
+    "editable": false,
+    "notes": "Fixed branding text"
+  },
+  {
+    "key": "ownerContactSubtitle",
+    "ar": "بيانات التواصل مع صاحب أو مدير المكتبة (تظهر في أسفل الصفحة).",
+    "en": "Library owner / administrator contact details shown in the footer.",
+    "page": "Settings",
+    "context": "Owner contact subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "noContactInfo",
+    "ar": "لم يتم إضافة بيانات تواصل بعد.",
+    "en": "No contact details configured yet.",
+    "page": "Footer",
+    "context": "Empty contact state",
+    "type": "Empty State",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "copyrightText",
+    "ar": "جميع حقوق الطبع والنشر محفوظة لدى ARC Agency",
+    "en": "All Rights Reserved © ARC Agency",
+    "page": "Footer",
+    "context": "Dynamic year copyright",
+    "type": "Copyright",
+    "editable": false,
+    "notes": "Year is appended dynamically via new Date().getFullYear()"
+  },
+  {
+    "key": "st_PAID",
+    "ar": "مدفوع",
+    "en": "Paid",
+    "page": "Statuses",
+    "context": "Payment status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_PARTIAL",
+    "ar": "جزئي",
+    "en": "Partial",
+    "page": "Statuses",
+    "context": "Partial status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_UNPAID",
+    "ar": "غير مدفوع",
+    "en": "Unpaid",
+    "page": "Statuses",
+    "context": "Unpaid status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_CANCELLED",
+    "ar": "ملغى",
+    "en": "Cancelled",
+    "page": "Statuses",
+    "context": "Cancelled status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_UNALLOCATED",
+    "ar": "غير موزع",
+    "en": "Unallocated",
+    "page": "Statuses",
+    "context": "Unallocated status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_FULLY_ALLOCATED",
+    "ar": "موزع بالكامل",
+    "en": "Fully Allocated",
+    "page": "Statuses",
+    "context": "Fully allocated badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_NOT_DELIVERED",
+    "ar": "لم يُستلم",
+    "en": "Not Received",
+    "page": "Statuses",
+    "context": "Delivery status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_DELIVERED",
+    "ar": "تم الاستلام",
+    "en": "Received",
+    "page": "Statuses",
+    "context": "Delivery status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_PENDING",
+    "ar": "معلقة",
+    "en": "Pending",
+    "page": "Statuses",
+    "context": "Commission status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_CONFIRMED",
+    "ar": "مؤكدة غير موزعة",
+    "en": "Confirmed (Undistributed)",
+    "page": "Statuses",
+    "context": "Commission status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_CREDITED",
+    "ar": "مضافة للرصيد",
+    "en": "Credited",
+    "page": "Statuses",
+    "context": "Commission status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_REVERSED",
+    "ar": "ملغاة / معكوسة",
+    "en": "Reversed",
+    "page": "Statuses",
+    "context": "Reversed status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_RECORDED",
+    "ar": "مسجل",
+    "en": "Recorded",
+    "page": "Statuses",
+    "context": "Order status badge",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_DEPOSIT",
+    "ar": "إيداع في الرصيد",
+    "en": "Cash Deposit",
+    "page": "Statuses",
+    "context": "Transaction type",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_WITHDRAWAL",
+    "ar": "سحب من الرصيد",
+    "en": "Cash Withdrawal",
+    "page": "Statuses",
+    "context": "Transaction type",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_COMMISSION_CREDIT",
+    "ar": "إضافة عمولة",
+    "en": "Commission Credit",
+    "page": "Statuses",
+    "context": "Transaction type",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_COMMISSION_REVERSAL",
+    "ar": "عكس عمولة",
+    "en": "Commission Reversal",
+    "page": "Statuses",
+    "context": "Transaction type",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_TEACHER_PAYMENT",
+    "ar": "دفعة مدرس",
+    "en": "Teacher Payment",
+    "page": "Statuses",
+    "context": "Transaction type",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "st_DEBT_SETTLEMENT",
+    "ar": "دفع مديونية من الرصيد",
+    "en": "Debt Settlement",
+    "page": "Statuses",
+    "context": "Transaction type",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pm_CASH",
+    "ar": "نقدي",
+    "en": "Cash",
+    "page": "Payment Methods",
+    "context": "Payment method",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pm_VODAFONE_CASH",
+    "ar": "فودافون كاش",
+    "en": "Vodafone Cash",
+    "page": "Payment Methods",
+    "context": "Payment method",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pm_INSTA_PAY",
+    "ar": "إنستا باي",
+    "en": "InstaPay",
+    "page": "Payment Methods",
+    "context": "Payment method",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pm_FAWRY",
+    "ar": "فوري",
+    "en": "Fawry",
+    "page": "Payment Methods",
+    "context": "Payment method",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pm_OTHER",
+    "ar": "أخرى",
+    "en": "Other",
+    "page": "Payment Methods",
+    "context": "Payment method",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_GENERIC",
+    "ar": "حصل خطأ، حاول تاني.",
+    "en": "Something went wrong. Please try again.",
+    "page": "Errors",
+    "context": "Fallback error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_NETWORK",
+    "ar": "مشكلة في الاتصال بالسيرفر، راجع السجل قبل ما تحاول تاني.",
+    "en": "Could not reach the server. Check the record before retrying.",
+    "page": "Errors",
+    "context": "Network error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_CREDENTIALS",
+    "ar": "اسم المستخدم أو كلمة المرور غلط.",
+    "en": "Invalid username or password.",
+    "page": "Errors",
+    "context": "Login error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_UNAUTHENTICATED",
+    "ar": "الجلسة خلصت، سجّل دخولك تاني.",
+    "en": "Session expired. Please sign in again.",
+    "page": "Errors",
+    "context": "Auth error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_FORBIDDEN",
+    "ar": "الإجراء ده لصاحب المكتبة فقط.",
+    "en": "Only the library owner can perform this action.",
+    "page": "Errors",
+    "context": "Authorization error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_LOGIN_RATE_LIMITED",
+    "ar": "محاولات دخول كتير غلط، استنى 15 دقيقة وحاول تاني.",
+    "en": "Too many login attempts. Please wait 15 minutes.",
+    "page": "Errors",
+    "context": "Rate limit error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_AMOUNT",
+    "ar": "المبلغ مش مظبوط، اكتب أرقام بس.",
+    "en": "Invalid amount format.",
+    "page": "Errors",
+    "context": "Validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_AMOUNT_MUST_BE_POSITIVE",
+    "ar": "لازم المبلغ يكون أكبر من صفر.",
+    "en": "Amount must be greater than zero.",
+    "page": "Errors",
+    "context": "Validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_QUANTITY",
+    "ar": "الكمية لازم تكون رقم صحيح أكبر من صفر.",
+    "en": "Quantity must be a positive integer.",
+    "page": "Errors",
+    "context": "Validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_NO_TEACHERS_EXIST",
+    "ar": "لازم تضيف مدرس واحد على الأقل قبل ما تضيف كتاب.",
+    "en": "Register at least one active teacher before creating a book.",
+    "page": "Errors",
+    "context": "Book validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_BOOK_NOT_OWNED_BY_TEACHER",
+    "ar": "ما ينفعش تطلب كتاب مش بتاع المدرس ده.",
+    "en": "A teacher can only order books they own.",
+    "page": "Errors",
+    "context": "Ownership error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_COMMISSION_CALCULATION",
+    "ar": "سعر البيع لازم يساوي سعر المكتبة + عمولة المدرس.",
+    "en": "Selling price must equal library price plus teacher commission.",
+    "page": "Errors",
+    "context": "Pricing error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_PAYMENT_METHOD",
+    "ar": "طريقة الدفع المختارة غير مدعومة.",
+    "en": "Unsupported payment method.",
+    "page": "Errors",
+    "context": "Payment validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INSUFFICIENT_ACCOUNT_BALANCE",
+    "ar": "الرصيد المتاح للمدرس مش كفاية.",
+    "en": "Insufficient available cash balance.",
+    "page": "Errors",
+    "context": "Cash balance error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_ALLOCATION_EXCEEDS_ORDER_OUTSTANDING",
+    "ar": "المبلغ أكبر من المديونية المتبقية على الطلب.",
+    "en": "Amount exceeds the order outstanding debt.",
+    "page": "Errors",
+    "context": "Allocation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_PAYMENT_EXCEEDS_AVAILABLE_AMOUNT",
+    "ar": "التوزيع أكبر من المبلغ المتاح في الدفعة.",
+    "en": "Allocation exceeds available payment amount.",
+    "page": "Errors",
+    "context": "Allocation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_NO_OUTSTANDING_DEBT",
+    "ar": "مفيش مديونية مفتوحة على المدرس ده.",
+    "en": "This teacher has no outstanding debt.",
+    "page": "Errors",
+    "context": "Debt settlement error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_ORDER_ALREADY_RECEIVED",
+    "ar": "الطلب ده اتسلم وادفع بالكامل قبل كده.",
+    "en": "This order has already been received and paid.",
+    "page": "Errors",
+    "context": "Student order error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_ORDER_HAS_PAYMENTS",
+    "ar": "ما ينفعش تلغي طلب عليه دفعات موزعة (اعكس التوزيع الأول).",
+    "en": "Cannot cancel an order with active allocations (reverse them first).",
+    "page": "Errors",
+    "context": "Order cancel error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_COMMISSION_ALREADY_CREDITED",
+    "ar": "العمولة دي اتضافت للرصيد قبل كده.",
+    "en": "This commission has already been credited.",
+    "page": "Errors",
+    "context": "Commission error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_NO_ELIGIBLE_COMMISSIONS",
+    "ar": "مفيش عمولات مؤهلة للتوزيع للكتاب ده.",
+    "en": "No eligible undistributed commissions remain for this book.",
+    "page": "Errors",
+    "context": "Commission error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_DATABASE_MIGRATION_REQUIRED",
+    "ar": "قاعدة البيانات محتاجة تحديث الترحيل الأخير.",
+    "en": "Database migration is required.",
+    "page": "Errors",
+    "context": "DB error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_PHONE",
+    "ar": "رقم التليفون أو الواتساب مش مظبوط.",
+    "en": "Invalid phone or WhatsApp number format.",
+    "page": "Errors",
+    "context": "Contact validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "err_INVALID_EMAIL",
+    "ar": "صيغة البريد الإلكتروني مش مظبوطة.",
+    "en": "Invalid email address format.",
+    "page": "Errors",
+    "context": "Contact validation error",
+    "type": "Error",
+    "editable": true,
+    "notes": ""
+  }
+]

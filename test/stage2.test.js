@@ -14,7 +14,7 @@ test('student orders, commissions, cash account', async () => {
   assert.equal((await fetch(root)).status, 200);
   await as('clerk');
   const teacherId = (await call('teachers', { name: 'م' })).data.id;
-  const bookId = (await call('books', { title: 'ك', bookCode: 'S2-BK', author: 'مؤلف', publisher: 'ناشر', ownerTeacherId: teacherId, libraryPrice: '58.00', sellingPrice: '65.00' })).data.id;
+  const bookId = (await call('books', { title: 'ك', ownerTeacherId: teacherId, libraryPrice: '58.00', sellingPrice: '65.00' })).data.id;
   const o = (await call('student-orders', { teacherId, studentName: 'ط', date: '2026-01-15', items: [{ bookId, quantity: 20 }] })).data;
   assert.deepEqual([o.total, o.paid, o.delivered], ['1300.00', '0', '0']);
   const commissionId = (await call('teacher-commissions')).data.find(c => c.teacher_id === teacherId).id;

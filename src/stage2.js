@@ -1,4 +1,4 @@
-import { AppError, id, positive, text, optText, optDate, qty, ownerOnly, staffOrOwner, paymentMethod, need, one, log, pageParams } from './services.js';
+import { AppError, id, positive, text, optText, optDate, qty, ownerOnly, staffOrOwner, paymentMethod, toPiasters, fromPiasters, need, one, log, pageParams } from './services.js';
 
 const lockOrder = async (c, v) => {
   const row = await one(c, 'SELECT * FROM student_orders WHERE id=$1 FOR UPDATE', [id(v)]);
@@ -390,4 +390,145 @@ export async function bulkCreditCommissions(c, b, user, role) {
     credited.push(await creditCommission(c, { commissionId: cid, date: b.creditDate ?? b.date, notes: b.notes }, user, role));
   }
   return { creditedCount: credited.length, items: credited };
+}
+
+// ------------------------------------------------------------
+// Book-Level Aggregated Commissions & Full Distribution
+// ------------------------------------------------------------
+export async function listAggregatedCommissions(db, query, user) {
+  const conds = [`c.status = 'CONFIRMED'`, `c.net > 0`];
+  const params = [];
+  if (user?.role === 'TEACHER') {
+    params.push(id(user.teacher_id));
+    conds.push(`c.teacher_id = $${params.length}`);
+  } else if (query.get('teacherId')) {
+    params.push(id(query.get('teacherId')));
+    conds.push(`c.teacher_id = $${params.length}`);
+  }
+  const where = `WHERE ${conds.join(' AND ')}`;
+  const rows = (await db.query(
+    `SELECT c.teacher_id,
+            c.teacher_name,
+            c.book_id,
+            c.book_title,
+            count(*)::int AS orders_count,
+            coalesce(sum(c.quantity), 0)::int AS total_quantity,
+            coalesce(sum(c.net), 0) AS total_outstanding
+     FROM v_commissions c
+     ${where}
+     GROUP BY c.teacher_id, c.teacher_name, c.book_id, c.book_title
+     HAVING coalesce(sum(c.net), 0) > 0
+     ORDER BY c.teacher_name ASC, c.book_title ASC, c.book_id ASC`,
+    params
+  )).rows;
+  return { rows };
+}
+
+export async function getBookCommissionDetails(db, teacherId, bookId, user) {
+  const tid = id(teacherId);
+  const bid = id(bookId);
+  if (user?.role === 'TEACHER' && String(user.teacher_id) !== tid) {
+    throw new AppError('FORBIDDEN', 403);
+  }
+  const teacher = await one(db, 'SELECT id, name FROM teachers WHERE id=$1', [tid]);
+  if (!teacher) throw new AppError('TEACHER_NOT_FOUND', 404);
+  const book = await one(db, 'SELECT id, title FROM books WHERE id=$1', [bid]);
+  if (!book) throw new AppError('BOOK_NOT_FOUND', 404);
+
+  const orders = (await db.query(
+    `SELECT c.id AS commission_id,
+            c.student_order_id,
+            coalesce(c.student_order_number, 'SO-' || c.student_order_id) AS order_reference,
+            c.student_name,
+            so.created_at AS order_date,
+            c.quantity,
+            c.commission_per_copy,
+            c.net AS total_commission,
+            CASE WHEN c.status = 'CREDITED' THEN c.net ELSE 0.00 END AS amount_distributed,
+            CASE WHEN c.status = 'CONFIRMED' THEN c.net ELSE 0.00 END AS remaining_eligible,
+            c.status
+     FROM v_commissions c
+     JOIN student_orders so ON so.id = c.student_order_id
+     WHERE c.teacher_id = $1
+       AND c.book_id = $2
+       AND c.status = 'CONFIRMED'
+       AND c.net > 0
+     ORDER BY so.created_at ASC, c.id ASC`,
+    [tid, bid]
+  )).rows;
+
+  const totalP = orders.reduce((s, r) => s + toPiasters(r.remaining_eligible), 0);
+  return {
+    teacherId: tid,
+    teacherName: teacher.name,
+    bookId: bid,
+    bookTitle: book.title,
+    ordersCount: orders.length,
+    totalEligible: fromPiasters(totalP),
+    orders,
+  };
+}
+
+export async function distributeBookCommissions(c, b, user, role) {
+  ownerOnly(role);
+  const tid = id(b.teacherId);
+  const bid = id(b.bookId);
+
+  const teacher = await one(c, 'SELECT id, name FROM teachers WHERE id=$1', [tid]);
+  if (!teacher) throw new AppError('TEACHER_NOT_FOUND', 404);
+  const book = await one(c, 'SELECT id, title FROM books WHERE id=$1', [bid]);
+  if (!book) throw new AppError('BOOK_NOT_FOUND', 404);
+
+  // Lock all eligible CONFIRMED commissions for this teacher + book in deterministic order
+  const locked = (await c.query(
+    `SELECT tc.id, tc.total_amount, si.student_order_id,
+            coalesce(so.order_number, 'SO-' || so.id) AS order_reference,
+            (tc.total_amount - coalesce((SELECT sum(amount) FROM commission_reversals WHERE commission_id = tc.id), 0)) AS net
+     FROM teacher_commissions tc
+     JOIN student_order_items si ON si.id = tc.student_order_item_id
+     JOIN student_orders so ON so.id = si.student_order_id
+     WHERE tc.teacher_id = $1
+       AND si.book_id = $2
+       AND tc.status = 'CONFIRMED'
+     ORDER BY tc.id ASC
+     FOR UPDATE OF tc`,
+    [tid, bid]
+  )).rows;
+
+  const eligible = locked.filter(r => toPiasters(r.net) > 0);
+  need(eligible.length > 0, 'NO_ELIGIBLE_COMMISSIONS', 409);
+
+  const totalP = eligible.reduce((s, r) => s + toPiasters(r.net), 0);
+  const totalAmount = fromPiasters(totalP);
+  const orderRefs = [...new Set(eligible.map(r => r.order_reference))];
+  const commIds = eligible.map(r => r.id);
+
+  const note = optText(b.notes, 500) ?? `توزيع عمولة كتاب: ${book.title} (${orderRefs.join(', ')})`;
+  const tx = await postCash(c, tid, 'COMMISSION_CREDIT', totalAmount, 1, { date: b.date, notes: note }, user);
+
+  await c.query(
+    `UPDATE teacher_commissions
+     SET status = 'CREDITED',
+         credited_transaction_id = $2,
+         credited_at = now()
+     WHERE id = ANY($1::bigint[])`,
+    [commIds, tx.id]
+  );
+
+  await log(c, user, 'BOOK_COMMISSIONS_DISTRIBUTED', 'teacher_commission', tx.id, tid,
+    { bookId: bid, bookTitle: book.title, totalAmount, commissionIds: commIds, orderReferences: orderRefs },
+    `توزيع كامل عمولة كتاب "${book.title}" بقيمة ${totalAmount}`);
+
+  const summary = await one(c, 'SELECT cash_balance, confirmed_commission, credited_commission FROM v_teacher_summary WHERE teacher_id=$1', [tid]);
+  return {
+    transactionId: tx.id,
+    teacherId: tid,
+    bookId: bid,
+    distributedAmount: totalAmount,
+    ordersCount: eligible.length,
+    commissionIds: commIds,
+    cashBalance: summary.cash_balance,
+    confirmedCommission: summary.confirmed_commission,
+    creditedCommission: summary.credited_commission,
+  };
 }

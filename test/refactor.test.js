@@ -47,31 +47,28 @@ test('business refactor: book ownership, fixed pricing, teacher RBAC, payment me
     const t1 = (await call('teachers', { body: { name: 'أ. طارق الأول' } })).data;
     const t2 = (await call('teachers', { body: { name: 'أ. نادر الثاني' } })).data;
 
-    // 2. Book validation tests
-    assert.equal((await call('books', { body: { title: 'ك', bookCode: 'C1', publisher: 'ناشر', ownerTeacherId: t1.id, libraryPrice: '40', sellingPrice: '50' } })).error.code, 'AUTHOR_REQUIRED');
-    assert.equal((await call('books', { body: { title: 'ك', bookCode: 'C1', author: 'مؤلف', ownerTeacherId: t1.id, libraryPrice: '40', sellingPrice: '50' } })).error.code, 'PUBLISHER_REQUIRED');
-    assert.equal((await call('books', { body: { title: 'ك', bookCode: 'C1', author: 'مؤلف', publisher: 'ناشر', ownerTeacherId: '99999', libraryPrice: '40', sellingPrice: '50' } })).error.code, 'TEACHER_UNAVAILABLE');
+    // 2. Book validation tests (no bookCode/author/publisher)
+    assert.equal((await call('books', { body: { title: 'ك', ownerTeacherId: '99999', libraryPrice: '40', sellingPrice: '50' } })).error.code, 'TEACHER_UNAVAILABLE');
 
     // Commission calculation: Selling = 65, Library = 50 -> Commission = 15
     const b1 = (await call('books', {
-      body: { title: 'الفيزياء الحديثة', bookCode: 'PHY-01', author: 'أ. طارق', publisher: 'دار العلوم', ownerTeacherId: t1.id, libraryPrice: '50.00', sellingPrice: '65.00' },
+      body: { title: 'الفيزياء الحديثة', ownerTeacherId: t1.id, libraryPrice: '50.00', sellingPrice: '65.00' },
     })).data;
     assert.equal(b1.teacher_commission, '15.00');
+    assert.equal(b1.book_code, undefined);
+    assert.equal(b1.author, undefined);
+    assert.equal(b1.publisher, undefined);
+    assert.equal(b1.edition, undefined);
 
-    // Manual commission adjustment: libraryPrice=40 + commission=12 -> sellingPrice=52 (if sellingPrice omitted or matching)
+    // Manual commission adjustment: libraryPrice=40 + commission=12 -> sellingPrice=52
     const b1b = (await call('books', {
-      body: { title: 'الكيمياء', bookCode: 'CHM-01', author: 'أ. طارق', publisher: 'دار العلوم', ownerTeacherId: t1.id, libraryPrice: '40.00', teacherCommission: '12.00' },
+      body: { title: 'الكيمياء', ownerTeacherId: t1.id, libraryPrice: '40.00', teacherCommission: '12.00' },
     })).data;
     assert.equal(b1b.selling_price, '52.00');
 
-    // Reject duplicate book code (case-insensitive)
-    assert.equal((await call('books', {
-      body: { title: 'مكرر', bookCode: 'phy-01', author: 'أ', publisher: 'ب', ownerTeacherId: t1.id, libraryPrice: '10', sellingPrice: '20' },
-    })).status, 409);
-
     // Book owned by t2
     const b2 = (await call('books', {
-      body: { title: 'رياضيات متقدمة', bookCode: 'MTH-02', author: 'أ. نادر', publisher: 'المعرفة', ownerTeacherId: t2.id, libraryPrice: '30.00', sellingPrice: '45.00' },
+      body: { title: 'رياضيات متقدمة', ownerTeacherId: t2.id, libraryPrice: '30.00', sellingPrice: '45.00' },
     })).data;
 
     // 3. Create TEACHER user for t1 and test ownership & RBAC
@@ -177,8 +174,8 @@ test('business refactor: book ownership, fixed pricing, teacher RBAC, payment me
     const finRep = (await call(`telegram/preview?teacherId=${t1.id}&reportType=FINANCIAL`)).data;
 
     assert.match(invRep.message, /تقرير جردي كامل للمدرس/);
-    assert.match(invRep.message, /PHY-01/);
-    assert.ok(!invRep.message.includes('MTH-02'), 'Must not include other teacher books');
+    assert.match(invRep.message, /الفيزياء الحديثة/);
+    assert.ok(!invRep.message.includes('رياضيات متقدمة'), 'Must not include other teacher books');
     assert.ok(!invRep.message.includes('نادر'), 'Must not include other teacher name');
 
     assert.match(finRep.message, /تقرير الحساب المالي للمدرس/);

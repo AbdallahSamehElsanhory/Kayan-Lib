@@ -1,5 +1,6 @@
-import { api, downloadCsv, getToken, getUser, setSession, clearSession, PAYMENT_METHOD_OPTIONS } from './api.js';
+import { api, downloadCsv, getToken, getUser, setSession, clearSession, getPaymentMethodOptions } from './api.js';
 import { el, fmtMoney, fmtDate, fmtDateTime, badge, toast, openModal, closeModal, confirmDialog, renderTable, kpiCard, emptyIfNull } from './ui.js';
+import { t, getLang, setLang, applyDocumentLang } from './i18n.js';
 
 const state = {
   route: 'dashboard',
@@ -14,33 +15,57 @@ const state = {
 const isOwner = () => state.user?.role === 'OWNER';
 const isTeacher = () => state.user?.role === 'TEACHER';
 
-const NAV = [
-  { group: 'عام', items: [{ id: 'dashboard', label: 'لوحة التحكم', title: 'لوحة التحكم', sub: 'نظرة شاملة على الأرصدة والطلبات منفصلةً' }] },
-  { group: 'الإدارة الأساسية', items: [
-    { id: 'teachers', label: 'المدرسون', title: 'المدرسون', sub: 'إدارة المدرسين والأرصدة', hideForTeacher: true },
-    { id: 'books', label: 'الكتب والمذكرات', title: 'الكتب والمذكرات', sub: 'الكتب المملوكة للمدرسين وأسعارها' },
+const NAV_DEF = [
+  { groupKey: 'grpGeneral', items: [{ id: 'dashboard', labelKey: 'navDashboard', subKey: 'subDashboard' }] },
+  { groupKey: 'grpBasic', items: [
+    { id: 'teachers', labelKey: 'navTeachers', subKey: 'subTeachers', hideForTeacher: true },
+    { id: 'books', labelKey: 'navBooks', subKey: 'subBooks' },
   ]},
-  { group: 'حسابات المدرسين', items: [
-    { id: 'teacher-orders', label: 'طلبات المدرسين', title: 'طلبات المدرسين', sub: 'تُحسب كمديونية فورية على المدرس' },
-    { id: 'teacher-payments', label: 'دفعات وتوزيعات المدرسين', title: 'دفعات المدرسين', sub: 'تسجيل الدفعات وتوزيعها على الطلبات' },
-    { id: 'cash-account', label: 'الحساب النقدي', title: 'الحساب النقدي للمدرسين', sub: 'إيداعات وسحوبات منفصلة عن المديونية' },
+  { groupKey: 'grpTeacherAcc', items: [
+    { id: 'teacher-orders', labelKey: 'navTeacherOrders', subKey: 'subTeacherOrders' },
+    { id: 'teacher-payments', labelKey: 'navTeacherPayments', subKey: 'subTeacherPayments' },
+    { id: 'cash-account', labelKey: 'navCashAccount', subKey: 'subCashAccount' },
   ]},
-  { group: 'الطلاب والعمولات', items: [
-    { id: 'student-orders', label: 'طلبات الطلاب', title: 'طلبات الطلاب', sub: 'إدارة طلبات الطلاب وتأكيد الاستلام', hideForTeacher: true },
-    { id: 'commissions', label: 'عمولات المدرسين', title: 'عمولات المدرسين', sub: 'العمولات المعلقة والمؤكدة والمضافة للحساب' },
+  { groupKey: 'grpStudents', items: [
+    { id: 'student-orders', labelKey: 'navStudentOrders', subKey: 'subStudentOrders', hideForTeacher: true },
+    { id: 'commissions', labelKey: 'navCommissions', subKey: 'subCommissions' },
   ]},
-  { group: 'المتابعة والإدارة', items: [
-    { id: 'reports', label: 'التقارير والتصدير', title: 'مركز التقارير', sub: 'تقارير مالية قابلة للتصفية والتصدير', hideForTeacher: true },
-    { id: 'audit-logs', label: 'سجل العمليات', title: 'سجل العمليات (التدقيق)', sub: 'تاريخ غير قابل للتعديل لجميع الإجراءات', owner: true },
-    { id: 'users', label: 'المستخدمون', title: 'المستخدمون والصلاحيات', sub: 'إدارة حسابات المالك والموظفين والمدرسين', owner: true },
-    { id: 'settings', label: 'الإعدادات وتيليجرام', title: 'إعدادات النظام وتيليجرام', sub: 'إعدادات المكتبة وإرسال تقارير تيليجرام', owner: true },
+  { groupKey: 'grpAdmin', items: [
+    { id: 'reports', labelKey: 'navReports', subKey: 'subReports', hideForTeacher: true },
+    { id: 'audit-logs', labelKey: 'navAuditLogs', subKey: 'subAuditLogs', owner: true },
+    { id: 'users', labelKey: 'navUsers', subKey: 'subUsers', owner: true },
+    { id: 'settings', labelKey: 'navSettings', subKey: 'subSettings', owner: true },
   ]},
 ];
 
 const routeInfo = id => {
-  for (const g of NAV) for (const it of g.items) if (it.id === id) return it;
-  return NAV[0].items[0];
+  for (const g of NAV_DEF) for (const it of g.items) if (it.id === id) return it;
+  return NAV_DEF[0].items[0];
 };
+
+function applyStaticTranslations() {
+  document.title = `${t('appName')} — ${t('appSubtitle')}`;
+  document.querySelector('.login-title').textContent = t('appName');
+  document.querySelector('.login-subtitle').textContent = t('appSubtitle');
+  document.querySelector('label[for="login-username"]').textContent = t('username');
+  document.querySelector('#login-username').placeholder = t('usernamePlaceholder');
+  document.querySelector('label[for="login-password"]').textContent = t('password');
+  document.querySelector('#login-btn').textContent = t('loginBtn');
+  document.querySelector('.login-footnote').textContent = t('internalUseOnly');
+  document.querySelector('#sidebar-app-name').textContent = t('appName');
+  document.querySelector('.brand-text span').textContent = t('internalSystem');
+  document.querySelector('#btn-change-pw').textContent = t('changePassword');
+  document.querySelector('#btn-logout').textContent = t('logout');
+  document.querySelector('#global-search').placeholder = t('searchPlaceholder');
+  document.querySelector('#btn-refresh').textContent = t('refresh');
+  document.querySelector('#btn-lang').textContent = t('switchLang');
+  document.querySelector('#btn-lang-login').textContent = t('switchLang');
+  document.querySelector('#sidebar-close').textContent = t('close');
+  document.querySelector('#menu-toggle').textContent = getLang() === 'en' ? 'Menu' : 'القائمة';
+  if (state.user) {
+    document.querySelector('#user-role-badge').textContent = isOwner() ? t('roleOwner') : isTeacher() ? t('roleTeacher') : t('roleStaff');
+  }
+}
 
 async function loadLookups() {
   const [tRes, bRes] = await Promise.all([api('teachers?pageSize=200'), api('books?pageSize=200')]);
@@ -50,16 +75,16 @@ async function loadLookups() {
 
 function renderNav() {
   const nav = document.querySelector('#nav-menu');
-  nav.replaceChildren(...NAV.map(g => {
+  nav.replaceChildren(...NAV_DEF.map(g => {
     const visible = g.items.filter(it => (!it.owner || isOwner()) && (!it.hideForTeacher || !isTeacher()));
     if (!visible.length) return '';
     return el('div', {},
-      el('div', { className: 'nav-section-label' }, g.group),
+      el('div', { className: 'nav-section-label' }, t(g.groupKey)),
       ...visible.map(it => el('button', {
         type: 'button',
         className: `nav-item ${state.route === it.id ? 'active' : ''}`,
         onClick: () => navigate(it.id),
-      }, it.label))
+      }, t(it.labelKey)))
     );
   }));
 }
@@ -74,12 +99,12 @@ async function navigate(id, opts = {}) {
   if (opts.teacherId) state.selectedTeacherId = String(opts.teacherId);
   if (opts.tab) state.teacherTab = opts.tab;
   const info = routeInfo(id);
-  document.querySelector('#page-title').textContent = info.title;
-  document.querySelector('#page-subtitle').textContent = info.sub;
+  document.querySelector('#page-title').textContent = t(info.labelKey);
+  document.querySelector('#page-subtitle').textContent = t(info.subKey);
   renderNav();
   toggleSidebar(false);
   const content = document.querySelector('#content');
-  content.replaceChildren(el('div', { className: 'loading-bar' }, 'جارٍ تحميل البيانات...'));
+  content.replaceChildren(el('div', { className: 'loading-bar' }, t('loading')));
   try {
     await loadLookups();
     const views = {
@@ -104,8 +129,7 @@ async function navigate(id, opts = {}) {
   }
 }
 
-// Helper for form modals with stable idempotency key per open
-function openFormModal(title, fieldsNode, onSubmit, { submitLabel = 'حفظ', wide = false, notice = null } = {}) {
+function openFormModal(title, fieldsNode, onSubmit, { submitLabel = t('save'), wide = false, notice = null } = {}) {
   let idemKey = crypto.randomUUID();
   const errBox = el('div', { className: 'alert alert-error', hidden: true, role: 'alert' });
   const btn = el('button', { type: 'submit', className: 'btn btn-primary' }, submitLabel);
@@ -114,7 +138,7 @@ function openFormModal(title, fieldsNode, onSubmit, { submitLabel = 'حفظ', wi
     fieldsNode,
     errBox,
     el('div', { className: 'modal-footer' },
-      el('button', { type: 'button', className: 'btn btn-secondary', onClick: closeModal }, 'إلغاء'),
+      el('button', { type: 'button', className: 'btn btn-secondary', onClick: closeModal }, t('cancelAction')),
       btn
     )
   );
@@ -124,7 +148,7 @@ function openFormModal(title, fieldsNode, onSubmit, { submitLabel = 'حفظ', wi
     errBox.hidden = true;
     btn.disabled = true;
     const orig = btn.textContent;
-    btn.textContent = 'جارٍ الحفظ...';
+    btn.textContent = t('saving');
     try {
       await onSubmit(new FormData(form), idemKey, form);
       closeModal();
@@ -144,19 +168,19 @@ const activeBooks = (teacherId = null) => state.books.filter(b => b.is_active &&
 const field = (label, input, hint = '') => el('div', { className: 'field' }, el('label', {}, label), input, hint ? el('span', { className: 'field-hint' }, hint) : null);
 const teacherSelect = (name = 'teacherId', selected = '', onlyActive = true, includeAll = false) =>
   el('select', { name, required: !includeAll },
-    includeAll ? el('option', { value: '' }, 'كل المدرسين') : el('option', { value: '' }, '— اختر المدرس —'),
-    ...(onlyActive ? activeTeachers() : state.teachers).map(t =>
-      el('option', { value: t.id, selected: String(t.id) === String(selected) }, t.name + (t.is_active ? '' : ' (معطّل)'))
+    includeAll ? el('option', { value: '' }, t('allTeachers')) : el('option', { value: '' }, t('chooseTeacher')),
+    ...(onlyActive ? activeTeachers() : state.teachers).map(tr =>
+      el('option', { value: tr.id, selected: String(tr.id) === String(selected) }, tr.name + (tr.is_active ? '' : ` (${t('inactive')})`))
     )
   );
 const bookSelect = (name = 'bookId', selected = '', teacherId = null) =>
   el('select', { name, required: true },
-    el('option', { value: '' }, '— اختر الكتاب —'),
-    ...activeBooks(teacherId).map(b => el('option', { value: b.id, selected: String(b.id) === String(selected) }, `${b.title}${b.book_code ? ' [' + b.book_code + ']' : ''}`))
+    el('option', { value: '' }, t('chooseBook')),
+    ...activeBooks(teacherId).map(b => el('option', { value: b.id, selected: String(b.id) === String(selected) }, b.title))
   );
 const paymentMethodSelect = (name = 'paymentMethod', selected = 'CASH') =>
   el('select', { name, required: true },
-    ...PAYMENT_METHOD_OPTIONS.map(([val, label]) => el('option', { value: val, selected: val === selected }, label))
+    ...getPaymentMethodOptions().map(([val, label]) => el('option', { value: val, selected: val === selected }, label))
   );
 
 // ============================================================
@@ -166,65 +190,65 @@ async function viewDashboard() {
   const { data: d } = await api('dashboard/summary');
   if (isTeacher()) {
     return el('div', { className: 'form-stack' },
-      el('div', { className: 'alert alert-info' }, 'ملخص حسابك الشخصي في المكتبة — جميع الأرصدة منفصلة محاسبياً.'),
+      el('div', { className: 'alert alert-info' }, t('teacherDashNotice')),
       el('div', { className: 'kpi-grid' },
-        kpiCard('مديونية طلباتك للمكتبة', fmtMoney(d.teacher_order_debt_total), 'المتبقي من طلباتك غير الملغاة', 'debt'),
-        kpiCard('دفعات غير موزعة', fmtMoney(d.teacher_unallocated_payments_total), 'دفعات مستلمة لم تُخصص لطلبات بعد', 'warn'),
-        kpiCard('الرصيد النقدي المنفصل', fmtMoney(d.teacher_cash_account_balance_total), 'حساب مستقل عن المديونية', 'cash'),
-        kpiCard('عمولات مؤكدة غير موزعة', fmtMoney(d.confirmed_teacher_commissions_total), 'عمولات طلبات مستلمة بانتظار التوزيع', 'comm'),
-        kpiCard('عمولات معلقة (قيد الاستلام)', fmtMoney(d.pending_teacher_commissions_total), 'طلبات طلاب لم تُستلم بعد', 'student'),
-        kpiCard('عمولات موزعة سابقاً', fmtMoney(d.credited_teacher_commissions_total), 'تمت إضافتها للحساب النقدي', 'cash'),
+        kpiCard(t('myDebt'), fmtMoney(d.teacher_order_debt_total), t('kpiTeacherDebtNote'), 'debt'),
+        kpiCard(t('myUnallocated'), fmtMoney(d.teacher_unallocated_payments_total), t('kpiUnallocatedNote'), 'warn'),
+        kpiCard(t('myCashBalance'), fmtMoney(d.teacher_cash_account_balance_total), t('kpiCashBalanceNote'), 'cash'),
+        kpiCard(t('myConfirmedComm'), fmtMoney(d.confirmed_teacher_commissions_total), t('kpiConfirmedCommNote'), 'comm'),
+        kpiCard(t('myPendingComm'), fmtMoney(d.pending_teacher_commissions_total), t('kpiPendingCommNote'), 'student'),
+        kpiCard(t('myCreditedComm'), fmtMoney(d.credited_teacher_commissions_total), '', 'cash'),
       ),
       el('div', { className: 'bento-card' },
         el('div', { className: 'quick-actions' },
-          el('button', { className: 'btn btn-primary', onClick: () => modalCreateTeacherOrder(state.user.teacherId) }, '+ طلب جديد من كتبي'),
-          el('button', { className: 'btn btn-secondary', onClick: () => navigate('books') }, 'عرض كتبي'),
-          el('button', { className: 'btn btn-secondary', onClick: () => navigate('teacher-orders') }, 'طلباتي'),
-          el('button', { className: 'btn btn-secondary', onClick: () => navigate('commissions') }, 'عمولاتي'),
+          el('button', { className: 'btn btn-primary', onClick: () => modalCreateTeacherOrder(state.user.teacherId) }, t('btnNewTeacherOrder')),
+          el('button', { className: 'btn btn-secondary', onClick: () => navigate('books') }, t('navBooks')),
+          el('button', { className: 'btn btn-secondary', onClick: () => navigate('teacher-orders') }, t('navTeacherOrders')),
+          el('button', { className: 'btn btn-secondary', onClick: () => navigate('commissions') }, t('navCommissions')),
         )
       )
     );
   }
   return el('div', { className: 'form-stack' },
-    el('div', { className: 'alert alert-info' }, 'تنبيه محاسبي: الأرقام أدناه منفصلة محاسبياً ولا يتم دمج مديونية الطلبات مع الرصيد النقدي أو العمولات.'),
+    el('div', { className: 'alert alert-info' }, t('dashNotice')),
     el('div', { className: 'kpi-grid' },
-      kpiCard('مديونية المدرسين للمكتبة', fmtMoney(d.teacher_order_debt_total), 'المتبقي من طلبات المدرسين غير الملغاة', 'debt'),
-      kpiCard('دفعات مدرسين غير موزعة', fmtMoney(d.teacher_unallocated_payments_total), 'مستلمة ولم تُخصص لطلبات بعد', 'warn'),
-      kpiCard('الرصيد النقدي للمدرسين', fmtMoney(d.teacher_cash_account_balance_total), 'حساب نقدي منفصل عن المديونية', 'cash'),
-      kpiCard('عمولات مؤكدة غير موزعة', fmtMoney(d.confirmed_teacher_commissions_total), 'طلبات مستلمة لم تُضف للحساب النقدي بعد', 'comm'),
-      kpiCard('عمولات معلقة (قيد الاستلام)', fmtMoney(d.pending_teacher_commissions_total), 'طلبات طلاب لم تُستلم بعد', 'student'),
-      kpiCard('مستحقات تحصيل من الطلاب', fmtMoney(d.student_orders_outstanding_total), `إجمالي المبيعات: ${fmtMoney(d.student_orders_sales_total)}`, 'student'),
+      kpiCard(t('kpiTeacherDebt'), fmtMoney(d.teacher_order_debt_total), t('kpiTeacherDebtNote'), 'debt'),
+      kpiCard(t('kpiUnallocated'), fmtMoney(d.teacher_unallocated_payments_total), t('kpiUnallocatedNote'), 'warn'),
+      kpiCard(t('kpiCashBalance'), fmtMoney(d.teacher_cash_account_balance_total), t('kpiCashBalanceNote'), 'cash'),
+      kpiCard(t('kpiConfirmedComm'), fmtMoney(d.confirmed_teacher_commissions_total), t('kpiConfirmedCommNote'), 'comm'),
+      kpiCard(t('kpiPendingComm'), fmtMoney(d.pending_teacher_commissions_total), t('kpiPendingCommNote'), 'student'),
+      kpiCard(t('kpiStudentOut'), fmtMoney(d.student_orders_outstanding_total), `${t('kpiStudentSalesPrefix')}: ${fmtMoney(d.student_orders_sales_total)}`, 'student'),
     ),
     el('div', { className: 'two-col' },
       el('div', { className: 'bento-card' },
         el('div', { className: 'bento-card-header' },
-          el('div', {}, el('h3', { className: 'bento-card-title' }, 'آخر العمليات'), el('p', { className: 'bento-card-subtitle' }, 'أحدث 12 حركة مسجلة في النظام'))
+          el('div', {}, el('h3', { className: 'bento-card-title' }, t('kpiRecentOps')), el('p', { className: 'bento-card-subtitle' }, t('kpiRecentOpsSub')))
         ),
         renderTable(
-          ['العملية', 'المدرس', 'المستخدم', 'الوقت'],
+          [t('status'), t('navTeachers'), t('username'), t('date')],
           (d.recentActivity || []).map(l => [l.title || l.event_type, emptyIfNull(l.teacher_name), emptyIfNull(l.created_by), fmtDateTime(l.created_at)]),
-          'لا توجد عمليات بعد', 'ابدأ بإضافة مدرس أو كتاب أو طلب جديد.'
+          t('noData'), ''
         )
       ),
       el('div', { className: 'bento-card' },
         el('div', { className: 'bento-card-header' },
-          el('div', {}, el('h3', { className: 'bento-card-title' }, 'إجراءات سريعة'), el('p', { className: 'bento-card-subtitle' }, 'الوصول المباشر لأكثر العمليات استخداماً'))
+          el('div', {}, el('h3', { className: 'bento-card-title' }, t('kpiQuickActions')), el('p', { className: 'bento-card-subtitle' }, t('kpiQuickActionsSub')))
         ),
         el('div', { className: 'quick-actions' },
-          el('button', { className: 'btn btn-primary', onClick: () => modalCreateTeacherOrder() }, '+ طلب مدرس'),
-          el('button', { className: 'btn btn-secondary', onClick: () => modalRecordPayment() }, '+ دفعة مدرس'),
-          el('button', { className: 'btn btn-secondary', onClick: () => modalCreateStudentOrder() }, '+ طلب طالب'),
-          el('button', { className: 'btn btn-secondary', onClick: () => modalCashTx('DEPOSIT') }, '+ إيداع نقدي'),
-          el('button', { className: 'btn btn-secondary', onClick: () => modalTeacherForm() }, '+ مدرس جديد'),
-          el('button', { className: 'btn btn-secondary', onClick: () => navigate('commissions') }, 'مراجعة العمولات'),
+          el('button', { className: 'btn btn-primary', onClick: () => modalCreateTeacherOrder() }, t('btnNewTeacherOrder')),
+          el('button', { className: 'btn btn-secondary', onClick: () => modalRecordPayment() }, t('btnRecordPayment')),
+          el('button', { className: 'btn btn-secondary', onClick: () => modalCreateStudentOrder() }, t('btnNewStudentOrder')),
+          el('button', { className: 'btn btn-secondary', onClick: () => modalCashTx('DEPOSIT') }, t('btnDeposit')),
+          el('button', { className: 'btn btn-secondary', onClick: () => modalTeacherForm() }, t('btnAddTeacher')),
+          el('button', { className: 'btn btn-secondary', onClick: () => navigate('commissions') }, t('btnReviewCommissions')),
         ),
         el('div', { style: 'margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:10px' },
           el('div', { className: 'bento-card', style: 'padding:12px; background:var(--surface-muted)' },
-            el('div', { className: 'kpi-label' }, 'مدرسون نشطون'),
+            el('div', { className: 'kpi-label' }, t('activeTeachers')),
             el('strong', { style: 'font-size:20px' }, d.active_teachers_count)
           ),
           el('div', { className: 'bento-card', style: 'padding:12px; background:var(--surface-muted)' },
-            el('div', { className: 'kpi-label' }, 'كتب نشطة'),
+            el('div', { className: 'kpi-label' }, t('activeBooks')),
             el('strong', { style: 'font-size:20px' }, d.active_books_count)
           ),
         )
@@ -234,7 +258,7 @@ async function viewDashboard() {
 }
 
 // ============================================================
-// 2. TEACHERS (List + Detail Tabs + Pricing + Telegram)
+// 2. TEACHERS (List + Detail Tabs + Settle Debt + Telegram)
 // ============================================================
 async function viewTeachers() {
   if (state.selectedTeacherId) return viewTeacherDetail(state.selectedTeacherId);
@@ -249,34 +273,34 @@ async function viewTeachers() {
     if (statusFilter) qs.set('status', statusFilter);
     const { data } = await api(`teachers?${qs}`);
     listWrap.replaceChildren(renderTable(
-      ['المدرس', 'الهاتف', { label: 'مديونية الطلبات', num: true }, { label: 'دفعات غير موزعة', num: true }, { label: 'الرصيد النقدي', num: true }, { label: 'عمولات معلقة', num: true }, 'الحالة', ''],
-      data.map(t => [
-        el('button', { className: 'btn btn-ghost btn-sm', style: 'border:0;color:var(--primary);font-weight:700', onClick: () => { state.selectedTeacherId = t.id; state.teacherTab = 'overview'; navigate('teachers'); } }, t.name),
-        emptyIfNull(t.phone_number),
-        fmtMoney(t.order_debt),
-        fmtMoney(t.unallocated_payments),
-        fmtMoney(t.cash_balance),
-        fmtMoney(t.pending_commission),
-        badge(t.is_active ? 'PAID' : 'CANCELLED', t.is_active ? 'نشط' : 'معطّل'),
+      [t('navTeachers'), t('phone'), { label: t('kpiTeacherDebt'), num: true }, { label: t('unallocated'), num: true }, { label: t('availableBalance'), num: true }, { label: t('kpiConfirmedComm'), num: true }, t('status'), ''],
+      data.map(tr => [
+        el('button', { className: 'btn btn-ghost btn-sm', style: 'border:0;color:var(--primary);font-weight:700', onClick: () => { state.selectedTeacherId = tr.id; state.teacherTab = 'overview'; navigate('teachers'); } }, tr.name),
+        emptyIfNull(tr.phone_number),
+        fmtMoney(tr.order_debt),
+        fmtMoney(tr.unallocated_payments),
+        fmtMoney(tr.cash_balance),
+        fmtMoney(tr.confirmed_commission),
+        badge(tr.is_active ? 'PAID' : 'CANCELLED', tr.is_active ? t('active') : t('inactive')),
         el('div', { className: 'row-actions' },
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => { state.selectedTeacherId = t.id; state.teacherTab = 'overview'; navigate('teachers'); } }, 'التفاصيل'),
-          el('button', { className: 'btn btn-ghost btn-sm', onClick: () => modalTeacherForm(t) }, 'تعديل'),
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => { state.selectedTeacherId = tr.id; state.teacherTab = 'overview'; navigate('teachers'); } }, t('details')),
+          el('button', { className: 'btn btn-ghost btn-sm', onClick: () => modalTeacherForm(tr) }, t('edit')),
         ),
       ]),
-      'لا يوجد مدرسون', 'أضف أول مدرس لبدء تسجيل الطلبات والحسابات.'
+      t('noData'), ''
     ));
   };
 
-  const sInput = el('input', { type: 'search', placeholder: 'بحث بالاسم أو الهاتف...', onInput: e => { search = e.target.value.trim(); load(); } });
+  const sInput = el('input', { type: 'search', placeholder: t('searchTeacherPh'), onInput: e => { search = e.target.value.trim(); load(); } });
   const stSel = el('select', { onChange: e => { statusFilter = e.target.value; load(); } },
-    el('option', { value: '' }, 'الكل'), el('option', { value: 'active' }, 'نشط فقط'), el('option', { value: 'inactive' }, 'معطّل فقط')
+    el('option', { value: '' }, t('all')), el('option', { value: 'active' }, t('activeOnly')), el('option', { value: 'inactive' }, t('inactiveOnly'))
   );
 
   container.append(
     el('div', { className: 'bento-card' },
       el('div', { className: 'toolbar', style: 'margin-bottom:14px' },
         el('div', { className: 'filter-row' }, sInput, stSel),
-        el('button', { className: 'btn btn-primary', onClick: () => modalTeacherForm() }, '+ إضافة مدرس')
+        el('button', { className: 'btn btn-primary', onClick: () => modalTeacherForm() }, t('btnAddTeacher'))
       ),
       listWrap
     )
@@ -287,74 +311,61 @@ async function viewTeachers() {
 
 function modalTeacherForm(teacher = null) {
   openFormModal(
-    teacher ? `تعديل بيانات المدرس: ${teacher.name}` : 'إضافة مدرس جديد',
+    teacher ? `${t('editTeacher')}: ${teacher.name}` : t('addTeacher'),
     el('div', { className: 'form-grid' },
-      field('اسم المدرس *', el('input', { name: 'name', required: true, value: teacher?.name || '' })),
-      field('رقم الهاتف', el('input', { name: 'phone', value: teacher?.phone_number || '' })),
-      field('واتساب', el('input', { name: 'whatsapp', value: teacher?.whatsapp_number || '' })),
-      field('البريد الإلكتروني', el('input', { name: 'email', type: 'email', value: teacher?.email || '' })),
-      field('ملاحظات', el('textarea', { name: 'notes' }, teacher?.notes || '')),
+      field(t('teacherName'), el('input', { name: 'name', required: true, value: teacher?.name || '' })),
+      field(t('phone'), el('input', { name: 'phone', value: teacher?.phone_number || '' })),
+      field(t('whatsapp'), el('input', { name: 'whatsapp', value: teacher?.whatsapp_number || '' })),
+      field(t('email'), el('input', { name: 'email', type: 'email', value: teacher?.email || '' })),
+      field(t('notes'), el('textarea', { name: 'notes' }, teacher?.notes || '')),
     ),
     async (fd, key) => {
       const payload = Object.fromEntries(fd);
       if (teacher) await api(`teachers/${teacher.id}`, { method: 'PATCH', body: payload });
       else await api('teachers', { body: payload, key });
-      toast(teacher ? 'تم تعديل بيانات المدرس' : 'تمت إضافة المدرس بنجاح', 'success');
+      toast(t('savedOk'), 'success');
       navigate('teachers');
     }
   );
 }
 
 async function viewTeacherDetail(tid) {
-  const { data: t } = await api(`teachers/${tid}`);
+  const { data: tr } = await api(`teachers/${tid}`);
   const tabs = [
-    ['overview', 'نظرة عامة'],
-    ['orders', `الطلبات (${t.orders.length})`],
-    ['payments', `الدفعات (${t.payments.length})`],
-    ['account', `الحساب النقدي (${t.transactions.length})`],
-    ['commissions', `العمولات (${t.commissions.length})`],
-    ['books', `تسعير الكتب (${t.books.length})`],
+    ['overview', t('tabOverview')],
+    ['orders', `${t('tabOrders')} (${tr.orders.length})`],
+    ['payments', `${t('tabPayments')} (${tr.payments.length})`],
+    ['account', `${t('tabAccount')} (${tr.transactions.length})`],
+    ['commissions', `${t('tabCommissions')} (${tr.commissions.length})`],
+    ['books', `${t('tabBooks')} (${tr.books.length})`],
   ];
 
   const tabBody = () => {
     switch (state.teacherTab) {
       case 'orders':
-        return renderTable(['رقم الطلب', 'التاريخ', { label: 'الإجمالي', num: true }, { label: 'المسدد', num: true }, { label: 'المتبقي', num: true }, 'الحالة', ''],
-          t.orders.map(o => [o.order_number, fmtDate(o.created_at), fmtMoney(o.total), fmtMoney(o.paid), fmtMoney(o.outstanding), badge(o.payment_status),
-            el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherOrderDetail(o.order_id) }, 'فتح')]));
+        return renderTable([t('orderNumber'), t('date'), { label: t('total'), num: true }, { label: t('paid'), num: true }, { label: t('remaining'), num: true }, t('status'), ''],
+          tr.orders.map(o => [o.order_number, fmtDate(o.created_at), fmtMoney(o.total), fmtMoney(o.paid), fmtMoney(o.outstanding), badge(o.payment_status),
+            el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherOrderDetail(o.order_id) }, t('open'))]));
       case 'payments':
-        return renderTable(['#', 'التاريخ', { label: 'المبلغ', num: true }, { label: 'الموزع', num: true }, { label: 'غير موزع', num: true }, 'الحالة', ''],
-          t.payments.map(p => [p.id, fmtDate(p.occurred_at), fmtMoney(p.amount), fmtMoney(p.allocated), fmtMoney(p.unallocated), badge(p.allocation_status),
-            Number(p.unallocated) > 0 ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalAllocatePayment(p.id) }, 'توزيع') : el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalPaymentDetail(p.id) }, 'تفاصيل')]));
+        return renderTable(['#', t('date'), { label: t('amount'), num: true }, { label: t('allocated'), num: true }, { label: t('unallocated'), num: true }, t('status'), ''],
+          tr.payments.map(p => [p.id, fmtDate(p.occurred_at), fmtMoney(p.amount), fmtMoney(p.allocated), fmtMoney(p.unallocated), badge(p.allocation_status),
+            Number(p.unallocated) > 0 ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalAllocatePayment(p.id) }, t('allocate')) : el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalPaymentDetail(p.id) }, t('details'))]));
       case 'account':
-        return renderTable(['#', 'النوع', 'التاريخ', { label: 'المبلغ', num: true }, 'ملاحظات'],
-          t.transactions.map(x => [x.id, badge(x.transaction_type), fmtDate(x.occurred_at), fmtMoney(x.amount), emptyIfNull(x.notes)]));
+        return renderTable(['#', t('status'), t('date'), { label: t('amount'), num: true }, t('notes')],
+          tr.transactions.map(x => [x.id, badge(x.transaction_type), fmtDate(x.occurred_at), fmtMoney(x.amount), emptyIfNull(x.notes)]));
       case 'commissions':
-        return renderTable(['#', 'الكتاب', 'الطالب', 'الكمية', { label: 'الصافي', num: true }, 'الحالة', ''],
-          t.commissions.map(c => [c.id, c.book_title, c.student_name, c.quantity, fmtMoney(c.net), badge(c.status),
-            isOwner() && c.status === 'PENDING' ? el('button', { className: 'btn btn-success btn-sm', onClick: () => creditSingleCommission(c) }, 'إضافة للحساب') : '']));
+        return renderTable(['#', t('navBooks'), t('studentName'), t('quantity'), { label: t('total'), num: true }, t('status'), ''],
+          tr.commissions.map(c => [c.id, c.book_title, c.student_name, c.quantity, fmtMoney(c.net), badge(c.status),
+            isOwner() && ['PENDING', 'CONFIRMED'].includes(c.status) ? el('button', { className: 'btn btn-success btn-sm', onClick: () => creditSingleCommission(c) }, t('creditToBalance')) : '']));
       case 'books':
-        return el('div', { className: 'form-stack' },
-          el('div', { className: 'toolbar' }, el('span', { className: 'field-hint' }, 'تغيير الأسعار هنا يطبق على الطلبات الجديدة فقط ولا يغير السجلات التاريخية.'),
-            el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalTeacherBookForm(t.id) }, '+ تسعير كتاب')),
-          renderTable(['الكتاب', { label: 'سعر المكتبة (للمدرس)', num: true }, { label: 'سعر بيع الطالب', num: true }, { label: 'عمولة النسخة', num: true }, 'الحالة', ''],
-            t.books.map(tb => [tb.book_title, fmtMoney(tb.library_price), fmtMoney(tb.student_sell_price), fmtMoney(tb.teacher_commission_per_copy),
-              badge(tb.is_active ? 'PAID' : 'CANCELLED', tb.is_active ? 'نشط' : 'غير نشط'),
-              el('div', { className: 'row-actions' },
-                el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherBookForm(t.id, tb) }, 'تعديل'),
-                tb.is_active ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: async () => {
-                  if (!(await confirmDialog('إلغاء تسعير', `تعطيل تسعير "${tb.book_title}" لهذا المدرس؟`, 'تعطيل', true))) return;
-                  await api(`teachers/${t.id}/books/${tb.id}`, { method: 'DELETE' });
-                  toast('تم التعطيل', 'success'); navigate('teachers');
-                } }, 'تعطيل') : '')]))
-        );
+        return renderTable([t('bookTitle'), { label: t('libraryPrice'), num: true }, { label: t('sellingPrice'), num: true }, t('status')],
+          tr.books.map(b => [b.title, fmtMoney(b.library_price), fmtMoney(b.selling_price), badge(b.is_active ? 'PAID' : 'CANCELLED', b.is_active ? t('active') : t('inactive'))]));
       default:
         return el('div', { className: 'form-stack' },
-          t.notes ? el('div', { className: 'alert alert-info' }, `ملاحظات: ${t.notes}`) : null,
-          t.recoveries?.length ? el('div', { className: 'alert alert-warn' }, `يوجد مبالغ مستحقة الاسترداد من هذا المدرس بقيمة إجمالية: ${fmtMoney(t.recovery_due)}`) : null,
-          renderTable(['العملية', 'المستخدم', 'الوقت'],
-            (t.logs || []).slice(0, 15).map(l => [l.title || l.event_type, emptyIfNull(l.created_by), fmtDateTime(l.created_at)]),
-            'لا توجد عمليات مسجلة لهذا المدرس بعد.')
+          tr.notes ? el('div', { className: 'alert alert-info' }, `${t('notes')}: ${tr.notes}`) : null,
+          renderTable([t('status'), t('username'), t('date')],
+            (tr.logs || []).slice(0, 15).map(l => [l.title || l.event_type, emptyIfNull(l.created_by), fmtDateTime(l.created_at)]),
+            t('noData'), '')
         );
     }
   };
@@ -363,33 +374,35 @@ async function viewTeacherDetail(tid) {
     el('div', { className: 'bento-card' },
       el('div', { className: 'toolbar' },
         el('div', {},
-          el('button', { className: 'btn btn-ghost btn-sm', onClick: () => { state.selectedTeacherId = null; navigate('teachers'); } }, '→ العودة للقائمة'),
-          el('h2', { style: 'margin:8px 0 2px; font-size:20px' }, t.name, ' ', badge(t.is_active ? 'PAID' : 'CANCELLED', t.is_active ? 'نشط' : 'معطّل')),
-          el('p', { className: 'bento-card-subtitle' }, `الهاتف: ${emptyIfNull(t.phone_number)} | واتساب: ${emptyIfNull(t.whatsapp_number)}`)
+          el('button', { className: 'btn btn-ghost btn-sm', onClick: () => { state.selectedTeacherId = null; navigate('teachers'); } }, t('backToList')),
+          el('h2', { style: 'margin:8px 0 2px; font-size:20px' }, tr.name, ' ', badge(tr.is_active ? 'PAID' : 'CANCELLED', tr.is_active ? t('active') : t('inactive'))),
+          el('p', { className: 'bento-card-subtitle' }, `${t('phone')}: ${emptyIfNull(tr.phone_number)} | ${t('whatsapp')}: ${emptyIfNull(tr.whatsapp_number)}`)
         ),
         el('div', { className: 'row-actions' },
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherForm(t) }, 'تعديل'),
-          isOwner() ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalTelegramPreview(t.id, t.name) }, 'إرسال تفاصيل حساب المدرس') : null,
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalCreateTeacherOrder(t.id) }, '+ طلب مدرس'),
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalRecordPayment(t.id) }, '+ دفعة'),
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalCashTx('DEPOSIT', t.id) }, '+ إيداع'),
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalCashTx('WITHDRAWAL', t.id) }, '- سحب'),
-          el('button', { className: `btn btn-sm ${t.is_active ? 'btn-ghost btn-danger-text' : 'btn-success'}`, onClick: async () => {
-            const act = t.is_active ? 'deactivate' : 'reactivate';
-            if (!(await confirmDialog(t.is_active ? 'تعطيل المدرس' : 'إعادة تفعيل المدرس', t.is_active ? 'سيتم منع إنشاء طلبات جديدة مع الحفاظ على كامل السجل المالي.' : 'سيُسمح بإنشاء طلبات جديدة لهذا المدرس.', 'تأكيد', t.is_active))) return;
-            await api(`teachers/${t.id}/${act}`, { method: 'POST' });
-            toast('تم تحديث حالة المدرس', 'success'); navigate('teachers');
-          } }, t.is_active ? 'تعطيل' : 'تفعيل')
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherForm(tr) }, t('edit')),
+          isOwner() && Number(tr.order_debt) > 0 && Number(tr.cash_balance) > 0
+            ? el('button', { className: 'btn btn-success btn-sm', onClick: () => modalSettleTeacherDebt(tr.id) }, t('settleDebtBtn')) : null,
+          isOwner() ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalTelegramPreview(tr.id, tr.name) }, t('sendTelegramBtn')) : null,
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalCreateTeacherOrder(tr.id) }, t('btnNewTeacherOrder')),
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalRecordPayment(tr.id) }, t('btnRecordPayment')),
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalCashTx('DEPOSIT', tr.id) }, t('btnDeposit')),
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalCashTx('WITHDRAWAL', tr.id) }, t('btnWithdraw')),
+          el('button', { className: `btn btn-sm ${tr.is_active ? 'btn-ghost btn-danger-text' : 'btn-success'}`, onClick: async () => {
+            const act = tr.is_active ? 'deactivate' : 'reactivate';
+            if (!(await confirmDialog(tr.is_active ? t('deactivate') : t('activate'), tr.name, t('confirmAction'), tr.is_active))) return;
+            await api(`teachers/${tr.id}/${act}`, { method: 'POST' });
+            toast(t('updatedOk'), 'success'); navigate('teachers');
+          } }, tr.is_active ? t('deactivate') : t('activate'))
         )
       )
     ),
     el('div', { className: 'kpi-grid' },
-      kpiCard('مديونية طلبات المدرس', fmtMoney(t.order_debt), 'المستحق للمكتبة من طلبات المدرس', 'debt'),
-      kpiCard('دفعات غير موزعة', fmtMoney(t.unallocated_payments), 'متاحة للتوزيع على الطلبات المفتوحة', 'warn'),
-      kpiCard('الرصيد النقدي المنفصل', fmtMoney(t.cash_balance), 'حساب مستقل عن مديونية الطلبات', 'cash'),
-      kpiCard('عمولات مؤكدة غير موزعة', fmtMoney(t.confirmed_commission), 'من طلبات طلاب تم استلامها', 'comm'),
-      kpiCard('عمولات معلقة (قيد الاستلام)', fmtMoney(t.pending_commission), 'طلبات طلاب لم تُستلم بعد', 'student'),
-      kpiCard('عمولات موزعة تاريخياً', fmtMoney(t.credited_commission), 'تمت إضافتها للحساب سابقاً', 'cash'),
+      kpiCard(t('outstandingDebt'), fmtMoney(tr.order_debt), t('kpiTeacherDebtNote'), 'debt'),
+      kpiCard(t('unallocated'), fmtMoney(tr.unallocated_payments), t('kpiUnallocatedNote'), 'warn'),
+      kpiCard(t('availableBalance'), fmtMoney(tr.cash_balance), t('kpiCashBalanceNote'), 'cash'),
+      kpiCard(t('kpiConfirmedComm'), fmtMoney(tr.confirmed_commission), t('kpiConfirmedCommNote'), 'comm'),
+      kpiCard(t('kpiPendingComm'), fmtMoney(tr.pending_commission), t('kpiPendingCommNote'), 'student'),
+      kpiCard(t('myCreditedComm'), fmtMoney(tr.credited_commission), '', 'cash'),
     ),
     el('div', { className: 'bento-card' },
       el('div', { className: 'tabs' }, ...tabs.map(([id, label]) =>
@@ -400,26 +413,65 @@ async function viewTeacherDetail(tid) {
   );
 }
 
-function modalTeacherBookForm(teacherId, tb = null) {
+// Pay/Settle Teacher Debt from Available Cash Balance
+async function modalSettleTeacherDebt(teacherId) {
+  const [{ data: tr }, { data: orders }] = await Promise.all([
+    api(`teachers/${teacherId}`),
+    api(`teacher-orders?teacherId=${teacherId}&pageSize=200`),
+  ]);
+  const openOrders = orders.filter(o => o.status !== 'CANCELLED' && Number(o.outstanding) > 0);
+  if (!openOrders.length || Number(tr.cash_balance) <= 0) {
+    toast(t('noDebtOrBalance'), 'info');
+    return;
+  }
+
+  const maxSettle = Math.min(Number(tr.order_debt), Number(tr.cash_balance)).toFixed(2);
+  const amtInput = el('input', { name: 'amount', required: true, value: maxSettle });
+  const allocInputs = new Map();
+
+  const syncFromAllocs = () => {
+    let sum = 0;
+    for (const inp of allocInputs.values()) sum += Number(inp.value || 0);
+    if (sum > 0) amtInput.value = sum.toFixed(2);
+  };
+
+  const rows = openOrders.map(o => {
+    const inp = el('input', { type: 'text', placeholder: '0.00', style: 'width:110px', onInput: syncFromAllocs });
+    allocInputs.set(o.order_id, inp);
+    return [o.order_number, fmtDate(o.created_at), fmtMoney(o.total), fmtMoney(o.outstanding), inp];
+  });
+
   openFormModal(
-    tb ? 'تعديل تسعير الكتاب للمدرس' : 'إضافة تسعير كتاب للمدرس',
-    el('div', { className: 'form-grid' },
-      field('الكتاب *', bookSelect('bookId', tb?.book_id || '')),
-      field('سعر المكتبة (على المدرس) *', el('input', { name: 'libraryPrice', required: true, value: tb?.library_price ?? '0' })),
-      field('سعر البيع للطالب *', el('input', { name: 'studentSellPrice', required: true, value: tb?.student_sell_price ?? '0' })),
-      field('عمولة المدرس للنسخة *', el('input', { name: 'teacherCommissionPerCopy', required: true, value: tb?.teacher_commission_per_copy ?? '0' })),
-      field('ملاحظات', el('input', { name: 'notes', value: tb?.notes || '' })),
+    `${t('settleDebtTitle')} — ${tr.name}`,
+    el('div', { className: 'form-stack' },
+      el('div', { className: 'kpi-grid' },
+        kpiCard(t('outstandingDebt'), fmtMoney(tr.order_debt), '', 'debt'),
+        kpiCard(t('availableBalance'), fmtMoney(tr.cash_balance), '', 'cash'),
+      ),
+      field(t('amountToSettle'), amtInput),
+      el('p', { className: 'field-hint' }, t('autoAllocateHint')),
+      renderTable([t('orderNumber'), t('date'), { label: t('total'), num: true }, { label: t('remaining'), num: true }, t('allocate')], rows),
+      field(t('notes'), el('input', { name: 'notes' })),
     ),
-    async fd => {
-      await api(`teachers/${teacherId}/books`, { body: Object.fromEntries(fd) });
-      toast('تم حفظ اتفاقية التسعير', 'success');
-      navigate('teachers');
-    }
+    async (fd, key) => {
+      const allocations = [];
+      for (const [teacherOrderId, inp] of allocInputs) {
+        const val = inp.value.trim();
+        if (val && Number(val) > 0) allocations.push({ teacherOrderId: String(teacherOrderId), amount: val });
+      }
+      const body = allocations.length
+        ? { allocations, notes: fd.get('notes') }
+        : { amount: fd.get('amount'), notes: fd.get('notes') };
+      await api(`teachers/${teacherId}/settle-debt`, { body, key });
+      toast(t('settledOk'), 'success');
+      navigate(state.route);
+    },
+    { wide: true, submitLabel: t('confirmAction'), notice: t('settleNotice') }
   );
 }
 
 // ============================================================
-// 3. BOOKS (Strictly owned by registered teacher, fixed prices at creation)
+// 3. BOOKS (No Code/Author/Publisher/Edition; Unified Pricing Create & Edit)
 // ============================================================
 async function viewBooks() {
   let search = '';
@@ -429,137 +481,83 @@ async function viewBooks() {
     if (search) qs.set('search', search);
     const { data } = await api(`books?${qs}`);
     listWrap.replaceChildren(renderTable(
-      ['الكود', 'عنوان الكتاب', 'المؤلف', 'الناشر', 'المدرس المالك', { label: 'سعر المكتبة', num: true }, { label: 'سعر البيع', num: true }, 'الحالة', ''],
+      [t('bookTitle'), t('ownerTeacher'), { label: t('libraryPrice'), num: true }, { label: t('sellingPrice'), num: true }, ...(isOwner() ? [{ label: t('teacherCommission'), num: true }] : []), t('status'), ''],
       data.map(b => [
-        el('strong', { className: 'ltr' }, emptyIfNull(b.book_code)),
         el('strong', {}, b.title),
-        emptyIfNull(b.author),
-        emptyIfNull(b.publisher),
-        b.owner_teacher_name ? b.owner_teacher_name : badge('REVERSED', 'غير محدد'),
+        b.owner_teacher_name ? b.owner_teacher_name : badge('REVERSED', t('inactive')),
         b.library_price !== null ? fmtMoney(b.library_price) : '—',
         b.selling_price !== null ? fmtMoney(b.selling_price) : '—',
-        badge(b.is_active ? 'PAID' : 'CANCELLED', b.is_active ? 'نشط' : 'معطّل'),
+        ...(isOwner() ? [b.teacher_commission !== undefined && b.teacher_commission !== null ? fmtMoney(b.teacher_commission) : '—'] : []),
+        badge(b.is_active ? 'PAID' : 'CANCELLED', b.is_active ? t('active') : t('inactive')),
         isTeacher() ? '' : el('div', { className: 'row-actions' },
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalBookForm(b) }, 'تعديل'),
-          isOwner() ? el('button', { className: 'btn btn-ghost btn-sm', onClick: () => modalBookPricing(b) }, 'التسعير') : null,
-          isOwner() && !b.owner_teacher_id ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalAssignBookOwner(b) }, 'تحديد المالك') : null,
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalBookForm(b) }, t('edit')),
           el('button', { className: `btn btn-sm ${b.is_active ? 'btn-ghost btn-danger-text' : 'btn-success'}`, onClick: async () => {
             await api(`books/${b.id}/${b.is_active ? 'deactivate' : 'reactivate'}`, { method: 'POST' });
-            toast('تم تحديث حالة الكتاب', 'success'); navigate('books');
-          } }, b.is_active ? 'تعطيل' : 'تفعيل')
+            toast(t('updatedOk'), 'success'); navigate('books');
+          } }, b.is_active ? t('deactivate') : t('activate'))
         ),
       ]),
-      'لا توجد كتب', isTeacher() ? 'لا توجد كتب مسجلة باسمك حالياً.' : 'أضف الكتب والمذكرات للبدء.'
+      t('noData'), ''
     ));
   };
   await load();
   return el('div', { className: 'bento-card' },
     el('div', { className: 'toolbar', style: 'margin-bottom:14px' },
-      el('div', { className: 'filter-row' }, el('input', { type: 'search', placeholder: 'بحث بالعنوان أو الكود أو المؤلف...', onInput: e => { search = e.target.value.trim(); load(); } })),
+      el('div', { className: 'filter-row' }, el('input', { type: 'search', placeholder: t('searchBookPh'), onInput: e => { search = e.target.value.trim(); load(); } })),
       !isTeacher() ? el('button', { className: 'btn btn-primary', onClick: () => {
-        if (!activeTeachers().length) { toast('لا يمكن إضافة كتاب قبل تسجيل مدرس واحد على الأقل في النظام.', 'error'); return; }
+        if (!activeTeachers().length) { toast(t('needTeacherFirst'), 'error'); return; }
         modalBookForm();
-      } }, '+ إضافة كتاب') : null
+      } }, t('btnAddBook')) : null
     ),
     listWrap
   );
 }
 
 function modalBookForm(book = null) {
-  if (!book) {
-    // Creation form: includes Owner Teacher (required), Author, Publisher, Book Code, Selling Price, Library Price, and Teacher Commission (visible ONLY on creation)
-    const libIn = el('input', { name: 'libraryPrice', required: true, placeholder: '50.00', value: '0.00' });
-    const sellIn = el('input', { name: 'sellingPrice', required: true, placeholder: '65.00', value: '0.00' });
-    const commIn = el('input', { name: 'teacherCommission', required: true, placeholder: '15.00', value: '0.00' });
+  const isEdit = !!book;
+  const showPricing = !isEdit || isOwner();
 
-    const syncFromPrices = () => {
-      const lib = Number(libIn.value);
-      const sell = Number(sellIn.value);
-      if (Number.isFinite(lib) && Number.isFinite(sell)) {
-        commIn.value = Math.max(0, sell - lib).toFixed(2);
-      }
-    };
-    const syncFromCommission = () => {
-      const lib = Number(libIn.value);
-      const comm = Number(commIn.value);
-      if (Number.isFinite(lib) && Number.isFinite(comm) && comm >= 0) {
-        sellIn.value = (lib + comm).toFixed(2);
-      }
-    };
-    libIn.addEventListener('input', syncFromPrices);
-    sellIn.addEventListener('input', syncFromPrices);
-    commIn.addEventListener('input', syncFromCommission);
+  const libIn = el('input', { name: 'libraryPrice', required: true, placeholder: '50.00', value: book?.library_price ?? '0.00' });
+  const sellIn = el('input', { name: 'sellingPrice', required: true, placeholder: '65.00', value: book?.selling_price ?? '0.00' });
+  const commVal = book?.teacher_commission ?? (book ? Math.max(0, Number(book.selling_price || 0) - Number(book.library_price || 0)).toFixed(2) : '0.00');
+  const commIn = el('input', { name: 'teacherCommission', required: true, placeholder: '15.00', value: commVal });
 
-    openFormModal(
-      'إضافة كتاب جديد',
-      el('div', { className: 'form-grid' },
-        field('عنوان الكتاب *', el('input', { name: 'title', required: true })),
-        field('كود الكتاب (فريد) *', el('input', { name: 'bookCode', required: true, placeholder: 'BK-101' })),
-        field('المؤلف *', el('input', { name: 'author', required: true })),
-        field('الناشر *', el('input', { name: 'publisher', required: true })),
-        field('المدرس المالك *', teacherSelect('ownerTeacherId')),
-        field('الطبعة', el('input', { name: 'edition' })),
-        field('سعر المكتبة (جنيه) *', libIn),
-        field('سعر البيع للطالب (جنيه) *', sellIn),
-        field('عمولة المدرس للنسخة (جنيه) *', commIn, 'تعديل العمولة يعدّل سعر البيع تلقائياً مع ثبات سعر المكتبة'),
-        field('وصف / ملاحظات', el('textarea', { name: 'description' })),
-      ),
-      async (fd, key) => {
-        await api('books', { body: Object.fromEntries(fd), key });
-        toast('تمت إضافة الكتاب وتثبيت أسعاره بنجاح', 'success');
-        navigate('books');
-      },
-      { wide: true, notice: 'تصبح الأسعار ثابتة بمجرد إنشاء الكتاب وتُحفظ تلقائياً في الطلبات الجديدة.' }
-    );
-    return;
-  }
-
-  // Edit metadata only (no commission field, no silent price overwrite)
-  openFormModal(
-    `تعديل بيانات الكتاب: ${book.title}`,
-    el('div', { className: 'form-grid' },
-      field('عنوان الكتاب *', el('input', { name: 'title', required: true, value: book.title || '' })),
-      field('كود الكتاب *', el('input', { name: 'bookCode', required: true, value: book.book_code || '' })),
-      field('المؤلف *', el('input', { name: 'author', required: true, value: book.author || '' })),
-      field('الناشر *', el('input', { name: 'publisher', required: true, value: book.publisher || '' })),
-      field('الطبعة', el('input', { name: 'edition', value: book.edition || '' })),
-      field('وصف / ملاحظات', el('textarea', { name: 'description' }, book.description || '')),
-    ),
-    async fd => {
-      await api(`books/${book.id}`, { method: 'PATCH', body: Object.fromEntries(fd) });
-      toast('تم تعديل بيانات الكتاب', 'success');
-      navigate('books');
+  const syncFromPrices = () => {
+    const lib = Number(libIn.value);
+    const sell = Number(sellIn.value);
+    if (Number.isFinite(lib) && Number.isFinite(sell)) {
+      commIn.value = Math.max(0, sell - lib).toFixed(2);
     }
-  );
-}
+  };
+  const syncFromCommission = () => {
+    const lib = Number(libIn.value);
+    const comm = Number(commIn.value);
+    if (Number.isFinite(lib) && Number.isFinite(comm) && comm >= 0) {
+      sellIn.value = (lib + comm).toFixed(2);
+    }
+  };
+  libIn.addEventListener('input', syncFromPrices);
+  sellIn.addEventListener('input', syncFromPrices);
+  commIn.addEventListener('input', syncFromCommission);
 
-function modalBookPricing(book) {
-  const libIn = el('input', { name: 'libraryPrice', required: true, value: book.library_price ?? '0.00' });
-  const sellIn = el('input', { name: 'sellingPrice', required: true, value: book.selling_price ?? '0.00' });
   openFormModal(
-    `تحديث تسعير الكتاب للطلبات الجديدة: ${book.title}`,
+    isEdit ? `${t('editBook')}: ${book.title}` : t('addBook'),
     el('div', { className: 'form-grid' },
-      field('سعر المكتبة (جنيه) *', libIn),
-      field('سعر البيع للطالب (جنيه) *', sellIn),
+      field(t('bookTitle'), el('input', { name: 'title', required: true, value: book?.title || '' })),
+      !isEdit ? field(t('ownerTeacher'), teacherSelect('ownerTeacherId')) : null,
+      showPricing ? field(t('libraryPrice'), libIn) : null,
+      showPricing ? field(t('sellingPrice'), sellIn) : null,
+      showPricing ? field(t('teacherCommission'), commIn, t('commissionHint')) : null,
+      field(t('notes'), el('textarea', { name: 'description' }, book?.description || '')),
     ),
-    async fd => {
-      await api(`books/${book.id}/pricing`, { method: 'PATCH', body: Object.fromEntries(fd) });
-      toast('تم تحديث التسعير للطلبات الجديدة فقط', 'success');
+    async (fd, key) => {
+      const body = Object.fromEntries(fd);
+      if (isEdit) await api(`books/${book.id}`, { method: 'PATCH', body });
+      else await api('books', { body, key });
+      toast(t('savedOk'), 'success');
       navigate('books');
     },
-    { notice: 'هذا التحديث يطبق على الطلبات المستقبلية فقط ولا يغير أسعار أو عمولات الطلبات التاريخية.' }
-  );
-}
-
-function modalAssignBookOwner(book) {
-  openFormModal(
-    `تحديد المدرس المالك للكتاب: ${book.title}`,
-    field('المدرس المالك *', teacherSelect('ownerTeacherId')),
-    async fd => {
-      await api(`books/${book.id}/assign-owner`, { method: 'POST', body: Object.fromEntries(fd) });
-      toast('تم ربط الكتاب بالمدرس المالك', 'success');
-      navigate('books');
-    }
+    { wide: true, notice: showPricing ? t('pricingNotice') : null }
   );
 }
 
@@ -575,13 +573,13 @@ async function viewTeacherOrders() {
     if (fStatus) qs.set('paymentStatus', fStatus);
     const { data } = await api(`teacher-orders?${qs}`);
     wrap.replaceChildren(renderTable(
-      ['رقم الطلب', 'المدرس', 'التاريخ', { label: 'الإجمالي', num: true }, { label: 'المسدد', num: true }, { label: 'المتبقي', num: true }, 'الحالة', ''],
+      [t('orderNumber'), t('navTeachers'), t('date'), { label: t('total'), num: true }, { label: t('paid'), num: true }, { label: t('remaining'), num: true }, t('status'), ''],
       data.map(o => [
         el('strong', {}, o.order_number || `TO-${o.order_id}`), o.teacher_name, fmtDate(o.created_at),
         fmtMoney(o.total), fmtMoney(o.paid), fmtMoney(o.outstanding), badge(o.payment_status),
-        el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherOrderDetail(o.order_id) }, 'التفاصيل')
+        el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalTeacherOrderDetail(o.order_id) }, t('details'))
       ]),
-      'لا توجد طلبات مدرسين'
+      t('noData')
     ));
   };
   await load();
@@ -590,14 +588,14 @@ async function viewTeacherOrders() {
       el('div', { className: 'filter-row' },
         !isTeacher() ? (() => { const sel = teacherSelect('t', '', false, true); sel.onchange = e => { fTeacher = e.target.value; load(); }; return sel; })() : null,
         el('select', { onChange: e => { fStatus = e.target.value; load(); } },
-          el('option', { value: '' }, 'كل الحالات'),
-          el('option', { value: 'UNPAID' }, 'غير مدفوع'),
-          el('option', { value: 'PARTIAL' }, 'جزئي'),
-          el('option', { value: 'PAID' }, 'مدفوع'),
-          el('option', { value: 'CANCELLED' }, 'ملغى'),
+          el('option', { value: '' }, t('allStatuses')),
+          el('option', { value: 'UNPAID' }, t('st_UNPAID')),
+          el('option', { value: 'PARTIAL' }, t('st_PARTIAL')),
+          el('option', { value: 'PAID' }, t('st_PAID')),
+          el('option', { value: 'CANCELLED' }, t('st_CANCELLED')),
         )
       ),
-      el('button', { className: 'btn btn-primary', onClick: () => modalCreateTeacherOrder() }, '+ طلب مدرس جديد')
+      el('button', { className: 'btn btn-primary', onClick: () => modalCreateTeacherOrder() }, t('btnNewTeacherOrder'))
     ),
     wrap
   );
@@ -606,7 +604,7 @@ async function viewTeacherOrders() {
 function modalCreateTeacherOrder(preTeacherId = '') {
   const effectivePre = isTeacher() ? String(state.user.teacherId) : preTeacherId;
   const rowsWrap = el('div', { className: 'items-list' });
-  const totalOut = el('strong', { style: 'font-size:17px;color:var(--debt)' }, '0.00 جنيه');
+  const totalOut = el('strong', { style: 'font-size:17px;color:var(--debt)' }, fmtMoney(0));
 
   const getBook = id => state.books.find(b => String(b.id) === String(id));
   const currentTeacherId = () => (isTeacher() ? String(state.user.teacherId) : tSel.value);
@@ -649,33 +647,33 @@ function modalCreateTeacherOrder(preTeacherId = '') {
       calc();
     };
     const row = el('div', { className: 'item-row teacher-item' },
-      field('الكتاب (المملوك للمدرس فقط) *', bSel),
-      field('الكمية *', el('input', { name: 'quantity', type: 'number', min: '1', value: '1', required: true, onInput: calc })),
-      field('سعر المكتبة المثبت', priceOut),
-      el('button', { type: 'button', className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => { if (rowsWrap.children.length > 1) { row.remove(); calc(); } } }, 'حذف')
+      field(t('navBooks'), bSel),
+      field(t('quantity'), el('input', { name: 'quantity', type: 'number', min: '1', value: '1', required: true, onInput: calc })),
+      field(t('fixedLibPrice'), priceOut),
+      el('button', { type: 'button', className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => { if (rowsWrap.children.length > 1) { row.remove(); calc(); } } }, t('delete'))
     );
     rowsWrap.append(row);
   };
 
   const tSel = isTeacher()
-    ? el('input', { type: 'text', readOnly: true, value: state.teachers.find(t => String(t.id) === String(state.user.teacherId))?.name || 'حسابي' })
+    ? el('input', { type: 'text', readOnly: true, value: state.teachers.find(tr => String(tr.id) === String(state.user.teacherId))?.name || '' })
     : teacherSelect('teacherId', effectivePre);
   if (!isTeacher()) tSel.onchange = rebuildBookSelects;
   addRow();
 
   openFormModal(
-    'إنشاء طلب مدرس جديد',
+    t('btnNewTeacherOrder'),
     el('div', { className: 'form-stack' },
       el('div', { className: 'form-grid' },
-        field('المدرس *', tSel),
-        field('تاريخ الطلب', el('input', { name: 'orderDate', type: 'date' })),
+        field(t('navTeachers'), tSel),
+        field(t('date'), el('input', { name: 'orderDate', type: 'date' })),
       ),
       rowsWrap,
       el('div', { className: 'toolbar' },
-        el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onClick: addRow }, '+ إضافة كتاب آخر'),
-        el('div', {}, 'إجمالي المديونية الفورية: ', totalOut)
+        el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onClick: addRow }, t('btnAddBook')),
+        el('div', {}, `${t('total')}: `, totalOut)
       ),
-      field('ملاحظات', el('textarea', { name: 'notes' })),
+      field(t('notes'), el('textarea', { name: 'notes' })),
     ),
     async (fd, key) => {
       const items = [...rowsWrap.children].map(r => ({
@@ -686,50 +684,48 @@ function modalCreateTeacherOrder(preTeacherId = '') {
         body: { teacherId: isTeacher() ? state.user.teacherId : fd.get('teacherId'), orderDate: fd.get('orderDate'), notes: fd.get('notes'), items },
         key,
       });
-      toast('تم تسجيل طلب المدرس وإضافته للمديونية', 'success');
+      toast(t('savedOk'), 'success');
       navigate(state.route);
     },
-    { wide: true, submitLabel: 'تأكيد وحفظ الطلب', notice: 'يمكن طلب الكتب المملوكة لهذا المدرس فقط، ويتم احتساب السعر المثبت من النظام تلقائياً.' }
+    { wide: true, submitLabel: t('confirmAction') }
   );
 }
 
 async function modalTeacherOrderDetail(orderId) {
   const { data: o } = await api(`teacher-orders/${orderId}`);
   openModal(
-    `تفاصيل طلب المدرس: ${o.order_number || 'TO-' + o.order_id}`,
+    `${t('orderNumber')}: ${o.order_number || 'TO-' + o.order_id}`,
     el('div', { className: 'form-stack' },
       el('div', { className: 'kpi-grid' },
-        kpiCard('الإجمالي', fmtMoney(o.total), '', 'comm'),
-        kpiCard('المسدد والموزع', fmtMoney(o.paid), '', 'cash'),
-        kpiCard('المتبقي', fmtMoney(o.outstanding), badge(o.payment_status).textContent, 'debt'),
+        kpiCard(t('total'), fmtMoney(o.total), '', 'comm'),
+        kpiCard(t('paid'), fmtMoney(o.paid), '', 'cash'),
+        kpiCard(t('remaining'), fmtMoney(o.outstanding), badge(o.payment_status).textContent, 'debt'),
       ),
-      el('p', { className: 'bento-card-subtitle' }, `المدرس: ${o.teacher_name} | التاريخ: ${fmtDate(o.created_at)} | ملاحظات: ${emptyIfNull(o.notes)}`),
-      el('h4', { style: 'margin:4px 0' }, 'الأصناف'),
-      renderTable(['الكتاب', 'الكمية', { label: 'سعر النسخة', num: true }, { label: 'الإجمالي', num: true }],
+      el('p', { className: 'bento-card-subtitle' }, `${o.teacher_name} | ${fmtDate(o.created_at)} | ${emptyIfNull(o.notes)}`),
+      renderTable([t('navBooks'), t('quantity'), { label: t('fixedLibPrice'), num: true }, { label: t('total'), num: true }],
         o.items.map(i => [i.book_title, i.quantity, fmtMoney(i.unit_price), fmtMoney(i.line_total)])),
-      el('h4', { style: 'margin:4px 0' }, 'توزيعات الدفعات'),
-      renderTable(['رقم الدفعة', 'التاريخ', { label: 'المبلغ', num: true }, 'الحالة', ''],
+      renderTable(['#', t('date'), { label: t('amount'), num: true }, t('status'), ''],
         o.allocations.map(a => [a.account_transaction_id, fmtDate(a.allocated_at), fmtMoney(a.amount),
-          a.reversal_id ? badge('REVERSED', `معكوس (${a.reversal_reason})`) : badge('PAID', 'فعال'),
-          isOwner() && !a.reversal_id ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => modalReverseAllocation(a.account_transaction_id, a.id, a.amount, () => modalTeacherOrderDetail(orderId)) }, 'عكس التوزيع') : ''
-        ]), 'لا توجد توزيعات بعد'),
+          a.reversal_id ? badge('REVERSED', `${t('st_REVERSED')} (${a.reversal_reason})`) : badge('PAID', t('active')),
+          isOwner() && !a.reversal_id ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => modalReverseAllocation(a.account_transaction_id, a.id, a.amount, () => modalTeacherOrderDetail(orderId)) }, t('reverse')) : ''
+        ]), t('noData')),
     ),
     {
       wide: true,
       footer: [
-        isOwner() && o.status !== 'CANCELLED' ? el('button', { className: 'btn btn-danger', onClick: () => modalCancelTeacherOrder(o.order_id) }, 'إلغاء الطلب') : null,
-        el('button', { className: 'btn btn-secondary', onClick: closeModal }, 'إغلاق'),
+        isOwner() && o.status !== 'CANCELLED' ? el('button', { className: 'btn btn-danger', onClick: () => modalCancelTeacherOrder(o.order_id) }, t('cancelOrder')) : null,
+        el('button', { className: 'btn btn-secondary', onClick: closeModal }, t('close')),
       ],
     }
   );
 }
 
 function modalCancelTeacherOrder(orderId) {
-  openFormModal('إلغاء طلب مدرس', field('سبب الإلغاء *', el('textarea', { name: 'reason', required: true })), async (fd, key) => {
+  openFormModal(t('cancelOrder'), field(t('reasonPrompt'), el('textarea', { name: 'reason', required: true })), async (fd, key) => {
     await api('teacher-order-cancellations', { body: { orderId, reason: fd.get('reason') }, key });
-    toast('تم إلغاء الطلب', 'success');
+    toast(t('updatedOk'), 'success');
     navigate(state.route);
-  }, { submitLabel: 'تأكيد الإلغاء', notice: 'لا يمكن إلغاء طلب عليه دفعات موزعة فعالة.' });
+  }, { submitLabel: t('confirmAction') });
 }
 
 // ============================================================
@@ -744,13 +740,13 @@ async function viewTeacherPayments() {
     if (fStatus) qs.set('allocationStatus', fStatus);
     const { data } = await api(`teacher-payments?${qs}`);
     wrap.replaceChildren(renderTable(
-      ['#', 'المدرس', 'التاريخ', { label: 'المستلم', num: true }, { label: 'الموزع', num: true }, { label: 'غير موزع', num: true }, 'الحالة', ''],
+      ['#', t('navTeachers'), t('date'), { label: t('amount'), num: true }, { label: t('allocated'), num: true }, { label: t('unallocated'), num: true }, t('status'), ''],
       data.map(p => [p.id, p.teacher_name, fmtDate(p.occurred_at), fmtMoney(p.amount), fmtMoney(p.allocated), fmtMoney(p.unallocated), badge(p.allocation_status),
         el('div', { className: 'row-actions' },
-          !isTeacher() && Number(p.unallocated) > 0 ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalAllocatePayment(p.id) }, 'توزيع') : null,
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalPaymentDetail(p.id) }, 'تفاصيل')
+          !isTeacher() && Number(p.unallocated) > 0 ? el('button', { className: 'btn btn-primary btn-sm', onClick: () => modalAllocatePayment(p.id) }, t('allocate')) : null,
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalPaymentDetail(p.id) }, t('details'))
         )]),
-      'لا توجد دفعات مدرسين'
+      t('noData')
     ));
   };
   await load();
@@ -759,13 +755,13 @@ async function viewTeacherPayments() {
       el('div', { className: 'filter-row' },
         !isTeacher() ? (() => { const sel = teacherSelect('t', '', false, true); sel.onchange = e => { fTeacher = e.target.value; load(); }; return sel; })() : null,
         el('select', { onChange: e => { fStatus = e.target.value; load(); } },
-          el('option', { value: '' }, 'كل الحالات'),
-          el('option', { value: 'UNALLOCATED' }, 'غير موزع'),
-          el('option', { value: 'PARTIAL' }, 'موزع جزئياً'),
-          el('option', { value: 'FULLY_ALLOCATED' }, 'موزع بالكامل'),
+          el('option', { value: '' }, t('allStatuses')),
+          el('option', { value: 'UNALLOCATED' }, t('st_UNALLOCATED')),
+          el('option', { value: 'PARTIAL' }, t('st_PARTIAL')),
+          el('option', { value: 'FULLY_ALLOCATED' }, t('st_FULLY_ALLOCATED')),
         )
       ),
-      !isTeacher() ? el('button', { className: 'btn btn-primary', onClick: () => modalRecordPayment() }, '+ تسجيل دفعة مدرس') : null
+      !isTeacher() ? el('button', { className: 'btn btn-primary', onClick: () => modalRecordPayment() }, t('btnRecordPayment')) : null
     ),
     wrap
   );
@@ -773,34 +769,32 @@ async function viewTeacherPayments() {
 
 function modalRecordPayment(preTeacherId = '') {
   openFormModal(
-    'تسجيل دفعة من مدرس',
+    t('btnRecordPayment'),
     el('div', { className: 'form-grid' },
-      field('المدرس *', teacherSelect('teacherId', preTeacherId)),
-      field('المبلغ المستلم (جنيه) *', el('input', { name: 'amount', required: true, placeholder: '1500.00' })),
-      field('تاريخ الدفعة', el('input', { name: 'paymentDate', type: 'date' })),
-      field('طريقة الدفع *', paymentMethodSelect('method', 'CASH')),
-      field('رقم المرجع', el('input', { name: 'reference' })),
-      field('ملاحظات', el('input', { name: 'notes' })),
+      field(t('navTeachers'), teacherSelect('teacherId', preTeacherId)),
+      field(t('amount'), el('input', { name: 'amount', required: true, placeholder: '1500.00' })),
+      field(t('date'), el('input', { name: 'paymentDate', type: 'date' })),
+      field(t('method'), paymentMethodSelect('method', 'CASH')),
+      field(t('reference'), el('input', { name: 'reference' })),
+      field(t('notes'), el('input', { name: 'notes' })),
     ),
     async (fd, key) => {
       const { data } = await api('teacher-payments', { body: Object.fromEntries(fd), key });
-      toast('تم تسجيل الدفعة وأصبحت متاحة للتوزيع', 'success');
+      toast(t('savedOk'), 'success');
       navigate(state.route);
-      if (await confirmDialog('توزيع الدفعة الآن؟', `تم تسجيل دفعة بقيمة ${fmtMoney(data.amount)}. هل تريد توزيعها على طلبات المدرس المفتوحة الآن؟`, 'توزيع الآن')) {
+      if (await confirmDialog(t('allocate'), `${t('amount')}: ${fmtMoney(data.amount)}`, t('allocate'))) {
         modalAllocatePayment(data.id);
       }
     },
-    { submitLabel: 'حفظ الدفعة', notice: 'تسجيل الدفعة لا يقلل المديونية تلقائياً حتى يتم توزيعها على الطلبات، ولا يؤثر على الرصيد النقدي المنفصل.' }
+    { submitLabel: t('save') }
   );
 }
 
 async function modalAllocatePayment(paymentId) {
-  const [{ data: p }, { data: orders }] = await Promise.all([
-    api(`teacher-payments/${paymentId}`),
-    api(`teacher-payments/${paymentId}`).then(r => api(`teacher-orders?teacherId=${r.data.teacher_id}&pageSize=200`)),
-  ]);
+  const { data: p } = await api(`teacher-payments/${paymentId}`);
+  const { data: orders } = await api(`teacher-orders?teacherId=${p.teacher_id}&pageSize=200`);
   const openOrders = orders.filter(o => o.status !== 'CANCELLED' && Number(o.outstanding) > 0);
-  if (!openOrders.length) { toast('لا توجد طلبات مفتوحة لهذا المدرس لتوزيع الدفعة عليها.', 'info'); return; }
+  if (!openOrders.length) { toast(t('noData'), 'info'); return; }
 
   const inputs = new Map();
   const remLabel = el('strong', { style: 'color:var(--warn)' }, fmtMoney(p.unallocated));
@@ -819,16 +813,16 @@ async function modalAllocatePayment(paymentId) {
       const avail = Math.max(0, Number(p.unallocated) - other);
       inp.value = Math.min(avail, Number(o.outstanding)).toFixed(2);
       updateRem();
-    } }, 'تعبئة');
+    } }, t('allocate'));
     return [o.order_number, fmtDate(o.created_at), fmtMoney(o.total), fmtMoney(o.outstanding), inp, fill];
   });
 
   openFormModal(
-    `توزيع الدفعة #${p.id} — ${p.teacher_name}`,
+    `${t('allocate')} #${p.id} — ${p.teacher_name}`,
     el('div', { className: 'form-stack' },
-      el('div', { className: 'alert alert-info' }, 'المتاح للتوزيع: ', el('strong', {}, fmtMoney(p.unallocated)), ' | المتبقي بعد التوزيع: ', remLabel),
-      renderTable(['رقم الطلب', 'التاريخ', { label: 'الإجمالي', num: true }, { label: 'المتبقي', num: true }, 'مبلغ التوزيع', ''], rows),
-      field('ملاحظات التوزيع', el('input', { name: 'notes' }))
+      el('div', { className: 'alert alert-info' }, `${t('unallocated')}: `, el('strong', {}, fmtMoney(p.unallocated)), ` | ${t('remaining')}: `, remLabel),
+      renderTable([t('orderNumber'), t('date'), { label: t('total'), num: true }, { label: t('remaining'), num: true }, t('amount'), ''], rows),
+      field(t('notes'), el('input', { name: 'notes' }))
     ),
     async (fd, key) => {
       const allocations = [];
@@ -836,69 +830,74 @@ async function modalAllocatePayment(paymentId) {
         const val = inp.value.trim();
         if (val && Number(val) > 0) allocations.push({ teacherOrderId: String(teacherOrderId), amount: val });
       }
-      if (!allocations.length) throw new Error('أدخل مبلغًا واحدًا على الأقل للتوزيع.');
+      if (!allocations.length) throw new Error(t('err_AMOUNT_MUST_BE_POSITIVE'));
       await api(`teacher-payments/${paymentId}/allocations`, { body: { allocations, notes: fd.get('notes') }, key });
-      toast('تم توزيع الدفعة بنجاح', 'success');
+      toast(t('savedOk'), 'success');
       navigate(state.route);
     },
-    { wide: true, submitLabel: 'تأكيد التوزيع' }
+    { wide: true, submitLabel: t('confirmAction') }
   );
 }
 
 async function modalPaymentDetail(paymentId) {
   const { data: p } = await api(`teacher-payments/${paymentId}`);
-  openModal(`تفاصيل الدفعة #${p.id}`,
+  openModal(`#${p.id}`,
     el('div', { className: 'form-stack' },
       el('div', { className: 'kpi-grid' },
-        kpiCard('إجمالي الدفعة', fmtMoney(p.amount), '', 'comm'),
-        kpiCard('الموزع', fmtMoney(p.allocated), '', 'cash'),
-        kpiCard('غير موزع', fmtMoney(p.unallocated), '', 'warn'),
+        kpiCard(t('total'), fmtMoney(p.amount), '', 'comm'),
+        kpiCard(t('allocated'), fmtMoney(p.allocated), '', 'cash'),
+        kpiCard(t('unallocated'), fmtMoney(p.unallocated), '', 'warn'),
       ),
-      renderTable(['الطلب', 'التاريخ', { label: 'المبلغ', num: true }, 'الحالة', ''],
+      renderTable([t('orderNumber'), t('date'), { label: t('amount'), num: true }, t('status'), ''],
         p.allocations.map(a => [a.order_number, fmtDate(a.allocated_at), fmtMoney(a.amount),
-          a.reversal_id ? badge('REVERSED', `معكوس: ${a.reversal_reason}`) : badge('PAID', 'فعال'),
-          isOwner() && !a.reversal_id ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => modalReverseAllocation(p.id, a.id, a.amount, () => modalPaymentDetail(p.id)) }, 'عكس') : ''
-        ]), 'لا توجد توزيعات لهذه الدفعة')
+          a.reversal_id ? badge('REVERSED', `${t('st_REVERSED')}: ${a.reversal_reason}`) : badge('PAID', t('active')),
+          isOwner() && !a.reversal_id ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => modalReverseAllocation(p.id, a.id, a.amount, () => modalPaymentDetail(p.id)) }, t('reverse')) : ''
+        ]), t('noData'))
     ),
-    { wide: true, footer: [Number(p.unallocated) > 0 ? el('button', { className: 'btn btn-primary', onClick: () => modalAllocatePayment(p.id) }, 'توزيع المتبقي') : null, el('button', { className: 'btn btn-secondary', onClick: closeModal }, 'إغلاق')] }
+    { wide: true, footer: [!isTeacher() && Number(p.unallocated) > 0 ? el('button', { className: 'btn btn-primary', onClick: () => modalAllocatePayment(p.id) }, t('allocate')) : null, el('button', { className: 'btn btn-secondary', onClick: closeModal }, t('close'))] }
   );
 }
 
 function modalReverseAllocation(paymentId, allocId, amount, after) {
-  openFormModal(`عكس توزيع بقيمة ${fmtMoney(amount)}`, field('سبب العكس *', el('textarea', { name: 'reason', required: true })), async (fd, key) => {
+  openFormModal(`${t('reverse')} (${fmtMoney(amount)})`, field(t('reasonPrompt'), el('textarea', { name: 'reason', required: true })), async (fd, key) => {
     await api(`teacher-payments/${paymentId}/allocations/${allocId}/reverse`, { body: { reason: fd.get('reason') }, key });
-    toast('تم عكس التوزيع وإعادة المبلغ للمتاح', 'success');
+    toast(t('updatedOk'), 'success');
     if (after) await after(); else navigate(state.route);
-  }, { submitLabel: 'تأكيد العكس', notice: 'لن يُحذف التوزيع القديم؛ سيتم إنشاء سجل عكسي مرتبط به للحفاظ على التدقيق.' });
+  }, { submitLabel: t('confirmAction') });
 }
 
 // ============================================================
-// 6. CASH ACCOUNT & RECOVERIES
+// 6. CASH ACCOUNT & DEBT SETTLEMENT
 // ============================================================
 async function viewCashAccount() {
   const [{ data: txs }, { data: recs }] = await Promise.all([api('account-transactions'), api('recoveries')]);
   return el('div', { className: 'form-stack' },
     el('div', { className: 'bento-card' },
       el('div', { className: 'toolbar', style: 'margin-bottom:14px' },
-        el('div', {}, el('h3', { className: 'bento-card-title' }, 'حركات الحساب النقدي المنفصل'), el('p', { className: 'bento-card-subtitle' }, 'الإيداعات والسحوبات والعمولات المضافة — لا تؤثر على مديونية الطلبات.')),
+        el('div', {}, el('h3', { className: 'bento-card-title' }, t('navCashAccount')), el('p', { className: 'bento-card-subtitle' }, t('subCashAccount'))),
         !isTeacher() ? el('div', { className: 'row-actions' },
-          el('button', { className: 'btn btn-success', onClick: () => modalCashTx('DEPOSIT') }, '+ إيداع نقدي'),
-          el('button', { className: 'btn btn-danger', onClick: () => modalCashTx('WITHDRAWAL') }, '- سحب نقدي'),
+          isOwner() ? el('button', { className: 'btn btn-primary', onClick: () => {
+            const pick = teacherSelect('t');
+            openFormModal(t('settleDebtBtn'), field(t('navTeachers'), pick), async () => {
+              if (pick.value) setTimeout(() => modalSettleTeacherDebt(pick.value), 50);
+            }, { submitLabel: t('open') });
+          } }, t('settleDebtBtn')) : null,
+          el('button', { className: 'btn btn-success', onClick: () => modalCashTx('DEPOSIT') }, t('btnDeposit')),
+          el('button', { className: 'btn btn-danger', onClick: () => modalCashTx('WITHDRAWAL') }, t('btnWithdraw')),
         ) : null
       ),
-      renderTable(['#', 'المدرس', 'النوع', { label: 'المبلغ', num: true }, { label: 'الأثر', num: true }, 'التاريخ', 'ملاحظات', ''],
+      renderTable(['#', t('navTeachers'), t('status'), { label: t('amount'), num: true }, { label: t('total'), num: true }, t('date'), t('notes'), ''],
         txs.map(x => [x.id, x.teacher, badge(x.transaction_type), fmtMoney(x.amount), fmtMoney(x.balance_effect), fmtDate(x.occurred_at), emptyIfNull(x.notes),
           isOwner() && ['DEPOSIT', 'WITHDRAWAL'].includes(x.transaction_type) && !x.is_reversed && !x.reverses_transaction_id
-            ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => modalReverseTx(x.id, x.amount) }, 'عكس') : x.is_reversed ? badge('REVERSED', 'معكوسة') : '']),
-        'لا توجد حركات نقدية بعد')
+            ? el('button', { className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => modalReverseTx(x.id, x.amount) }, t('reverse')) : x.is_reversed ? badge('REVERSED', t('st_REVERSED')) : '']),
+        t('noData'))
     ),
     recs.length ? el('div', { className: 'bento-card' },
-      el('div', { className: 'bento-card-header' }, el('div', {}, el('h3', { className: 'bento-card-title' }, 'مبالغ مستحقة الاسترداد من المدرسين'), el('p', { className: 'bento-card-subtitle' }, 'ناتجة عن إلغاء طلبات بعد صرف وسحب العمولات'))),
-      renderTable(['#', 'المدرس', { label: 'الأصل', num: true }, { label: 'المتبقي', num: true }, ''],
+      renderTable(['#', t('navTeachers'), { label: t('total'), num: true }, { label: t('remaining'), num: true }, ''],
         recs.map(r => [r.id, r.teacher, fmtMoney(r.amount), fmtMoney(r.due),
           isOwner() ? el('div', { className: 'row-actions' },
-            el('button', { className: 'btn btn-success btn-sm', onClick: () => modalSettleRecovery(r, 'CASH') }, 'تحصيل نقدي'),
-            el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalSettleRecovery(r, 'ACCOUNT') }, 'خصم من الحساب'),
+            el('button', { className: 'btn btn-success btn-sm', onClick: () => modalSettleRecovery(r, 'CASH') }, t('pm_CASH')),
+            el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalSettleRecovery(r, 'ACCOUNT') }, t('availableBalance')),
           ) : '']))
     ) : null
   );
@@ -907,46 +906,46 @@ async function viewCashAccount() {
 function modalCashTx(type, preTeacherId = '') {
   const isDep = type === 'DEPOSIT';
   openFormModal(
-    isDep ? 'إيداع في الحساب النقدي للمدرس' : 'سحب من الحساب النقدي للمدرس',
+    isDep ? t('btnDeposit') : t('btnWithdraw'),
     el('div', { className: 'form-grid' },
-      field('المدرس *', teacherSelect('teacherId', preTeacherId)),
-      field('المبلغ (جنيه) *', el('input', { name: 'amount', required: true, placeholder: '200.00' })),
-      field('طريقة الدفع *', paymentMethodSelect('method', 'CASH')),
-      field('التاريخ', el('input', { name: 'date', type: 'date' })),
-      field('المرجع', el('input', { name: 'reference' })),
-      field('ملاحظات', el('input', { name: 'notes' })),
+      field(t('navTeachers'), teacherSelect('teacherId', preTeacherId)),
+      field(t('amount'), el('input', { name: 'amount', required: true, placeholder: '200.00' })),
+      field(t('method'), paymentMethodSelect('method', 'CASH')),
+      field(t('date'), el('input', { name: 'date', type: 'date' })),
+      field(t('reference'), el('input', { name: 'reference' })),
+      field(t('notes'), el('input', { name: 'notes' })),
     ),
     async (fd, key) => {
       await api(isDep ? 'deposits' : 'withdrawals', { body: Object.fromEntries(fd), key });
-      toast(isDep ? 'تم تسجيل الإيداع النقدي' : 'تم تسجيل السحب النقدي', 'success');
+      toast(t('savedOk'), 'success');
       navigate(state.route);
     },
-    { submitLabel: isDep ? 'تأكيد الإيداع' : 'تأكيد السحب', notice: isDep ? 'الإيداع يزيد الرصيد النقدي المنفصل فقط ولا يقلل مديونية طلبات المدرس.' : 'السحب يخصم من الرصيد النقدي المنفصل ولا يغير مديونية الطلبات.' }
+    { submitLabel: t('confirmAction') }
   );
 }
 
 function modalReverseTx(txId, amount) {
-  openFormModal(`عكس حركة نقدية #${txId} (${fmtMoney(amount)})`, field('سبب العكس *', el('textarea', { name: 'reason', required: true })), async (fd, key) => {
+  openFormModal(`${t('reverse')} #${txId} (${fmtMoney(amount)})`, field(t('reasonPrompt'), el('textarea', { name: 'reason', required: true })), async (fd, key) => {
     await api(`account-transactions/${txId}/reverse`, { body: { reason: fd.get('reason') }, key });
-    toast('تم تسجيل حركة العكس بنجاح', 'success');
+    toast(t('updatedOk'), 'success');
     navigate(state.route);
-  }, { submitLabel: 'تأكيد العكس', notice: 'تُنشأ حركة معاكسة جديدة مع بقاء الحركة الأصلية ظاهرة للتدقيق.' });
+  }, { submitLabel: t('confirmAction') });
 }
 
 function modalSettleRecovery(r, source) {
   openFormModal(
-    `تسوية استرداد من ${r.teacher} (${source === 'CASH' ? 'نقدي' : 'خصم من الحساب'})`,
-    field('المبلغ (جنيه) *', el('input', { name: 'amount', required: true, value: r.due })),
+    `${r.teacher} (${source === 'CASH' ? t('pm_CASH') : t('availableBalance')})`,
+    field(t('amount'), el('input', { name: 'amount', required: true, value: r.due })),
     async (fd, key) => {
       await api('recovery-settlements', { body: { recoveryId: r.id, amount: fd.get('amount'), source }, key });
-      toast('تم تسجيل تسوية الاسترداد', 'success');
+      toast(t('savedOk'), 'success');
       navigate(state.route);
     }
   );
 }
 
 // ============================================================
-// 7. STUDENT ORDERS
+// 7. STUDENT ORDERS (Unified "تم الاستلام" / "Received")
 // ============================================================
 async function viewStudentOrders() {
   let fSearch = '', fPay = '', fDel = '';
@@ -958,25 +957,25 @@ async function viewStudentOrders() {
     if (fDel) qs.set('deliveryStatus', fDel);
     const { data } = await api(`student-orders?${qs}`);
     wrap.replaceChildren(renderTable(
-      ['رقم الطلب', 'الطالب', 'المدرس', { label: 'الإجمالي', num: true }, { label: 'المدفوع', num: true }, { label: 'المتبقي', num: true }, 'السداد', 'التسليم', ''],
+      [t('orderNumber'), t('studentName'), t('navTeachers'), { label: t('total'), num: true }, { label: t('paid'), num: true }, { label: t('remaining'), num: true }, t('paymentStatus'), t('deliveryStatus'), ''],
       data.map(o => [
         el('strong', {}, o.order_number || `SO-${o.id}`), o.student_name, o.teacher,
         fmtMoney(o.total), fmtMoney(o.paid), fmtMoney(o.outstanding),
         badge(o.payment_status), badge(o.delivery_status, `${o.delivered}/${o.ordered - o.cancelled}`),
-        el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalStudentOrderDetail(o.id) }, 'التفاصيل')
+        el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalStudentOrderDetail(o.id) }, t('details'))
       ]),
-      'لا توجد طلبات طلاب'
+      t('noData')
     ));
   };
   await load();
   return el('div', { className: 'bento-card' },
     el('div', { className: 'toolbar', style: 'margin-bottom:14px' },
       el('div', { className: 'filter-row' },
-        el('input', { type: 'search', placeholder: 'بحث بالطالب أو رقم الطلب...', onInput: e => { fSearch = e.target.value.trim(); load(); } }),
-        el('select', { onChange: e => { fPay = e.target.value; load(); } }, el('option', { value: '' }, 'كل حالات السداد'), el('option', { value: 'UNPAID' }, 'غير مدفوع'), el('option', { value: 'PARTIAL' }, 'جزئي'), el('option', { value: 'PAID' }, 'مدفوع')),
-        el('select', { onChange: e => { fDel = e.target.value; load(); } }, el('option', { value: '' }, 'كل حالات التسليم'), el('option', { value: 'NOT_DELIVERED' }, 'لم يُسلَّم'), el('option', { value: 'PARTIAL' }, 'جزئي'), el('option', { value: 'DELIVERED' }, 'تم التسليم')),
+        el('input', { type: 'search', placeholder: t('searchPlaceholder'), onInput: e => { fSearch = e.target.value.trim(); load(); } }),
+        el('select', { onChange: e => { fPay = e.target.value; load(); } }, el('option', { value: '' }, t('allStatuses')), el('option', { value: 'UNPAID' }, t('st_UNPAID')), el('option', { value: 'PARTIAL' }, t('st_PARTIAL')), el('option', { value: 'PAID' }, t('st_PAID'))),
+        el('select', { onChange: e => { fDel = e.target.value; load(); } }, el('option', { value: '' }, t('allStatuses')), el('option', { value: 'NOT_DELIVERED' }, t('st_NOT_DELIVERED')), el('option', { value: 'PARTIAL' }, t('st_PARTIAL')), el('option', { value: 'DELIVERED' }, t('st_DELIVERED'))),
       ),
-      el('button', { className: 'btn btn-primary', onClick: () => modalCreateStudentOrder() }, '+ طلب طالب جديد')
+      el('button', { className: 'btn btn-primary', onClick: () => modalCreateStudentOrder() }, t('btnNewStudentOrder'))
     ),
     wrap
   );
@@ -984,7 +983,7 @@ async function viewStudentOrders() {
 
 function modalCreateStudentOrder() {
   const rowsWrap = el('div', { className: 'items-list' });
-  const sumOut = el('strong', { style: 'color:var(--student)' }, '0.00 جنيه');
+  const sumOut = el('strong', { style: 'color:var(--student)' }, fmtMoney(0));
 
   const getBook = id => state.books.find(b => String(b.id) === String(id));
   const calc = () => {
@@ -1024,10 +1023,10 @@ function modalCreateStudentOrder() {
       calc();
     };
     const row = el('div', { className: 'item-row teacher-item' },
-      field('الكتاب *', bSel),
-      field('الكمية *', el('input', { name: 'quantity', type: 'number', min: '1', value: '1', required: true, onInput: calc })),
-      field('سعر البيع المثبت', sp),
-      el('button', { type: 'button', className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => { if (rowsWrap.children.length > 1) { row.remove(); calc(); } } }, 'حذف')
+      field(t('navBooks'), bSel),
+      field(t('quantity'), el('input', { name: 'quantity', type: 'number', min: '1', value: '1', required: true, onInput: calc })),
+      field(t('fixedSellPrice'), sp),
+      el('button', { type: 'button', className: 'btn btn-ghost btn-sm btn-danger-text', onClick: () => { if (rowsWrap.children.length > 1) { row.remove(); calc(); } } }, t('delete'))
     );
     rowsWrap.append(row);
   };
@@ -1036,20 +1035,20 @@ function modalCreateStudentOrder() {
   addRow();
 
   openFormModal(
-    'إنشاء طلب طالب جديد',
+    t('btnNewStudentOrder'),
     el('div', { className: 'form-stack' },
       el('div', { className: 'form-grid' },
-        field('اسم الطالب *', el('input', { name: 'studentName', required: true })),
-        field('هاتف الطالب', el('input', { name: 'studentPhone' })),
-        field('المدرس *', tSel),
-        field('تاريخ الطلب', el('input', { name: 'orderDate', type: 'date' })),
+        field(t('studentName'), el('input', { name: 'studentName', required: true })),
+        field(t('studentPhone'), el('input', { name: 'studentPhone' })),
+        field(t('navTeachers'), tSel),
+        field(t('date'), el('input', { name: 'orderDate', type: 'date' })),
       ),
       rowsWrap,
       el('div', { className: 'toolbar' },
-        el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onClick: addRow }, '+ إضافة كتاب'),
-        el('div', {}, 'إجمالي البيع: ', sumOut)
+        el('button', { type: 'button', className: 'btn btn-secondary btn-sm', onClick: addRow }, t('btnAddBook')),
+        el('div', {}, `${t('total')}: `, sumOut)
       ),
-      field('ملاحظات', el('textarea', { name: 'notes' })),
+      field(t('notes'), el('textarea', { name: 'notes' })),
     ),
     async (fd, key) => {
       const items = [...rowsWrap.children].map(r => ({
@@ -1060,10 +1059,10 @@ function modalCreateStudentOrder() {
         body: { studentName: fd.get('studentName'), studentPhone: fd.get('studentPhone'), teacherId: fd.get('teacherId'), orderDate: fd.get('orderDate'), notes: fd.get('notes'), items },
         key,
       });
-      toast('تم إنشاء طلب الطالب بنجاح', 'success');
+      toast(t('savedOk'), 'success');
       navigate('student-orders');
     },
-    { wide: true, submitLabel: 'حفظ طلب الطالب', notice: 'تُستخدم أسعار البيع المثبتة في النظام. يتم تأكيد الاستلام والدفع معاً عبر زر "تم الاستلام".' }
+    { wide: true, submitLabel: t('save') }
   );
 }
 
@@ -1071,29 +1070,29 @@ async function modalStudentOrderDetail(orderId) {
   const { data: o } = await api(`student-orders/${orderId}`);
   const canReceive = Number(o.outstanding) > 0 || (o.ordered - o.cancelled - o.delivered) > 0;
   openModal(
-    `طلب طالب: ${o.order_number || 'SO-' + o.id} — ${o.student_name}`,
+    `${o.order_number || 'SO-' + o.id} — ${o.student_name}`,
     el('div', { className: 'form-stack' },
       el('div', { className: 'kpi-grid' },
-        kpiCard('الإجمالي بعد الإلغاء', fmtMoney(o.total), '', 'student'),
-        kpiCard('المدفوع', fmtMoney(o.paid), badge(o.payment_status).textContent, 'cash'),
-        kpiCard('المتبقي على الطالب', fmtMoney(o.outstanding), '', 'debt'),
-        kpiCard('مستحق رده للطالب', fmtMoney(o.refund_due), `تم رده: ${fmtMoney(o.refunded)}`, 'warn'),
+        kpiCard(t('total'), fmtMoney(o.total), '', 'student'),
+        kpiCard(t('paid'), fmtMoney(o.paid), badge(o.payment_status).textContent, 'cash'),
+        kpiCard(t('remaining'), fmtMoney(o.outstanding), '', 'debt'),
+        kpiCard(t('refundDue'), fmtMoney(o.refund_due), `${t('refunded')}: ${fmtMoney(o.refunded)}`, 'warn'),
       ),
-      el('p', { className: 'bento-card-subtitle' }, `المدرس: ${o.teacher} | الهاتف: ${emptyIfNull(o.student_phone)} | التسليم: ${o.delivered} من ${o.ordered - o.cancelled} (ملغى: ${o.cancelled})`),
-      renderTable(['الكود', 'الكتاب', 'المطلوب', 'المسلّم', 'ملغى', 'متبقي للاستلام', { label: 'سعر البيع', num: true }],
-        o.items.map(i => [emptyIfNull(i.book_code), i.book_title, i.quantity, i.delivered, i.cancelled, i.remaining, fmtMoney(i.unit_sell_price)])),
+      el('p', { className: 'bento-card-subtitle' }, `${o.teacher} | ${emptyIfNull(o.student_phone)} | ${o.delivered}/${o.ordered - o.cancelled}`),
+      renderTable([t('navBooks'), t('quantity'), t('st_DELIVERED'), t('st_CANCELLED'), t('remaining'), { label: t('fixedSellPrice'), num: true }],
+        o.items.map(i => [i.book_title, i.quantity, i.delivered, i.cancelled, i.remaining, fmtMoney(i.unit_sell_price)])),
       el('div', { className: 'two-col' },
-        el('div', {}, el('h4', { style: 'margin:4px 0' }, 'الدفعات'), renderTable(['التاريخ', { label: 'المبلغ', num: true }, 'الطريقة'], o.payments.map(p => [fmtDate(p.paid_at), fmtMoney(p.amount), p.payment_method ? badge(p.payment_method) : '—']), 'لا توجد دفعات')),
-        el('div', {}, el('h4', { style: 'margin:4px 0' }, 'الاستلام والتسليم'), renderTable(['الكتاب', 'الكمية', 'التاريخ'], o.deliveries.map(d => [d.book_title, d.quantity, fmtDate(d.delivered_at)]), 'لم يتم الاستلام بعد'))
+        el('div', {}, renderTable([t('date'), { label: t('amount'), num: true }, t('method')], o.payments.map(p => [fmtDate(p.paid_at), fmtMoney(p.amount), p.payment_method ? badge(p.payment_method) : '—']), t('noData'))),
+        el('div', {}, renderTable([t('navBooks'), t('quantity'), t('date')], o.deliveries.map(d => [d.book_title, d.quantity, fmtDate(d.delivered_at)]), t('noData')))
       ),
     ),
     {
       wide: true,
       footer: [
-        canReceive ? el('button', { className: 'btn btn-success', onClick: () => modalReceiveStudentOrder(o) }, 'تم الاستلام') : null,
-        isOwner() && (o.ordered - o.cancelled - o.delivered) > 0 ? el('button', { className: 'btn btn-danger', onClick: () => modalCancelStudentOrder(o) }, 'إلغاء غير المسلّم') : null,
-        isOwner() && Number(o.refund_due) > 0 ? el('button', { className: 'btn btn-secondary', onClick: () => modalStudentRefund(o) }, 'رد مبلغ للطالب') : null,
-        el('button', { className: 'btn btn-secondary', onClick: closeModal }, 'إغلاق'),
+        canReceive ? el('button', { className: 'btn btn-success', onClick: () => modalReceiveStudentOrder(o) }, t('receiveBtn')) : null,
+        isOwner() && (o.ordered - o.cancelled - o.delivered) > 0 ? el('button', { className: 'btn btn-danger', onClick: () => modalCancelStudentOrder(o) }, t('cancelUndeliveredBtn')) : null,
+        isOwner() && Number(o.refund_due) > 0 ? el('button', { className: 'btn btn-secondary', onClick: () => modalStudentRefund(o) }, t('refundStudentBtn')) : null,
+        el('button', { className: 'btn btn-secondary', onClick: closeModal }, t('close')),
       ],
     }
   );
@@ -1101,111 +1100,207 @@ async function modalStudentOrderDetail(orderId) {
 
 function modalReceiveStudentOrder(o) {
   openFormModal(
-    `تأكيد استلام وسداد الطلب: ${o.order_number || 'SO-' + o.id}`,
+    `${t('receiveTitle')}: ${o.order_number || 'SO-' + o.id}`,
     el('div', { className: 'form-stack' },
       el('div', { className: 'alert alert-info' },
-        `الطالب: ${o.student_name} | المبلغ المستحق سداده: ${fmtMoney(o.outstanding)} | النسخ المتبقية للاستلام: ${o.ordered - o.cancelled - o.delivered}`
+        `${o.student_name} | ${t('remaining')}: ${fmtMoney(o.outstanding)} | ${t('quantity')}: ${o.ordered - o.cancelled - o.delivered}`
       ),
       el('div', { className: 'form-grid' },
-        field('طريقة الدفع *', paymentMethodSelect('paymentMethod', 'CASH')),
-        field('تاريخ الاستلام والسداد', el('input', { name: 'date', type: 'date' })),
-        field('رقم المرجع', el('input', { name: 'reference' })),
-        field('ملاحظات', el('input', { name: 'notes' })),
+        field(t('method'), paymentMethodSelect('paymentMethod', 'CASH')),
+        field(t('date'), el('input', { name: 'date', type: 'date' })),
+        field(t('reference'), el('input', { name: 'reference' })),
+        field(t('notes'), el('input', { name: 'notes' })),
       )
     ),
     async (fd, key) => {
       await api(`student-orders/${o.id}/receive`, { body: Object.fromEntries(fd), key });
-      toast('تم تأكيد الاستلام والسداد وتأكيد عمولة المدرس بنجاح', 'success');
+      toast(t('receivedOk'), 'success');
       navigate('student-orders');
     },
-    { submitLabel: 'تأكيد تم الاستلام', notice: 'هذه العملية تسجل استلام الكتب وسداد كامل المبلغ وتأكيد عمولة المدرس في خطوة واحدة.' }
-  );
-}
-
-function modalStudentRefund(o) {
-  openFormModal(`رد مبلغ للطالب (${o.student_name})`,
-    el('div', { className: 'form-grid' },
-      field(`المبلغ (المستحق رده: ${fmtMoney(o.refund_due)}) *`, el('input', { name: 'amount', required: true, value: o.refund_due })),
-      field('طريقة الرد *', paymentMethodSelect('paymentMethod', 'CASH')),
-      field('التاريخ', el('input', { name: 'date', type: 'date' })),
-      field('ملاحظات', el('input', { name: 'notes' })),
-    ),
-    async (fd, key) => {
-      await api('student-refunds', { body: { orderId: o.id, ...Object.fromEntries(fd) }, key });
-      toast('تم تسجيل الاسترداد للطالب', 'success');
-      navigate('student-orders');
-    }
+    { submitLabel: t('receiveBtn'), notice: t('receiveNotice') }
   );
 }
 
 function modalCancelStudentOrder(o) {
-  openFormModal('إلغاء النسخ غير المسلّمة', field('سبب الإلغاء *', el('textarea', { name: 'reason', required: true })), async (fd, key) => {
+  openFormModal(t('cancelUndeliveredBtn'), field(t('reasonPrompt'), el('textarea', { name: 'reason', required: true })), async (fd, key) => {
     await api('student-cancellations', { body: { orderId: o.id, reason: fd.get('reason') }, key });
-    toast('تم إلغاء النسخ غير المسلّمة وتعديل العمولة', 'success');
+    toast(t('updatedOk'), 'success');
     navigate('student-orders');
-  }, { submitLabel: 'تأكيد الإلغاء', notice: 'النسخ المسلّمة لا تُلغى. يتم عكس العمولة المطابقة تلقائياً عبر قيد عكسي.' });
+  }, { submitLabel: t('confirmAction') });
+}
+
+function modalStudentRefund(o) {
+  openFormModal(`${t('refundStudentBtn')} (${o.student_name})`,
+    el('div', { className: 'form-grid' },
+      field(`${t('amount')} (${fmtMoney(o.refund_due)})`, el('input', { name: 'amount', required: true, value: o.refund_due })),
+      field(t('method'), paymentMethodSelect('paymentMethod', 'CASH')),
+      field(t('date'), el('input', { name: 'date', type: 'date' })),
+      field(t('notes'), el('input', { name: 'notes' })),
+    ),
+    async (fd, key) => {
+      await api('student-refunds', { body: { orderId: o.id, ...Object.fromEntries(fd) }, key });
+      toast(t('savedOk'), 'success');
+      navigate('student-orders');
+    }
+  );
 }
 
 // ============================================================
 // 8. COMMISSIONS
 // ============================================================
 async function creditSingleCommission(c) {
-  if (!(await confirmDialog('إضافة عمولة للحساب النقدي', `إضافة مبلغ ${fmtMoney(c.net)} كعمولة للمدرس ${c.teacher_name || c.teacher} إلى حسابه النقدي؟ لا يمكن تكرار هذه العملية.`, 'تأكيد الإضافة'))) return;
+  if (!(await confirmDialog(t('creditToBalance'), `${c.teacher_name || c.teacher}: ${fmtMoney(c.net)}`, t('confirmAction')))) return;
   await api('commission-credits', { body: { commissionId: c.id }, key: crypto.randomUUID() });
-  toast('تمت إضافة العمولة للحساب النقدي', 'success');
+  toast(t('savedOk'), 'success');
   navigate(state.route);
 }
 
-async function viewCommissions() {
-  let fStatus = '', fTeacher = '';
-  const selected = new Set();
-  const wrap = el('div');
-  const bulkBtn = el('button', { className: 'btn btn-success btn-sm', disabled: true, onClick: async () => {
-    const ids = [...selected];
-    if (!ids.length) return;
-    if (!(await confirmDialog('إضافة جماعية للعمولات', `إضافة ${ids.length} عمولة إلى حسابات المدرسين النقدية؟`, 'تأكيد الإضافة'))) return;
-    await api('teacher-commissions/bulk-credit', { body: { commissionIds: ids }, key: crypto.randomUUID() });
-    toast('تمت إضافة العمولات المحددة', 'success');
-    selected.clear();
-    navigate('commissions');
-  } }, 'إضافة المحدد للحساب (0)');
-  const updateBulk = () => { bulkBtn.disabled = !selected.size; bulkBtn.textContent = `إضافة المحدد للحساب (${selected.size})`; };
+async function confirmAndDistributeBook({ teacherId, bookId, teacherName, bookTitle, totalEligible, ordersCount, reopenDetails = false }) {
+  const confirmBody = el('div', { className: 'form-stack' },
+    el('div', { className: 'alert alert-info' }, t('distributeConfirmMsg')),
+    el('div', { className: 'kpi-grid' },
+      kpiCard(t('navTeachers'), teacherName, '', 'comm'),
+      kpiCard(t('navBooks'), bookTitle, '', 'student'),
+      kpiCard(t('totalOutstandingComm'), fmtMoney(totalEligible), '', 'cash'),
+      kpiCard(t('ordersCount'), String(ordersCount), '', 'warn'),
+    )
+  );
+  const ok = await new Promise(resolve => {
+    openModal(t('distributeFullBtn'), confirmBody, {
+      footer: [
+        el('button', { type: 'button', className: 'btn btn-secondary', onClick: () => { closeModal(); resolve(false); } }, t('cancelAction')),
+        el('button', { type: 'button', className: 'btn btn-success', onClick: () => resolve(true) }, t('confirmAction')),
+      ],
+    });
+  });
+  if (!ok) {
+    if (reopenDetails) await modalBookCommissionDetails(teacherId, bookId);
+    return;
+  }
+  const idemKey = crypto.randomUUID();
+  try {
+    await api('teacher-commissions/distribute-book', {
+      body: { teacherId, bookId },
+      key: idemKey,
+    });
+    closeModal();
+    toast(t('distributedOk'), 'success');
+    await navigate('commissions');
+  } catch (err) {
+    toast(err.message, 'error');
+    if (reopenDetails) await modalBookCommissionDetails(teacherId, bookId);
+  }
+}
 
-  const canCredit = status => status === 'CONFIRMED' || status === 'PENDING';
+async function viewCommissions() {
+  let fTeacher = '';
+  const wrap = el('div');
 
   const load = async () => {
-    const qs = new URLSearchParams({ pageSize: '100' });
-    if (fStatus) qs.set('status', fStatus);
+    const qs = new URLSearchParams();
     if (fTeacher) qs.set('teacherId', fTeacher);
-    const { data } = await api(`teacher-commissions?${qs}`);
-    wrap.replaceChildren(renderTable(
-      [isOwner() ? '' : '#', 'المدرس', 'الطالب', 'الكتاب', 'الكمية', { label: 'الصافي', num: true }, 'الحالة', ''],
-      data.map(c => {
-        const chk = isOwner() && canCredit(c.status)
-          ? el('input', { type: 'checkbox', checked: selected.has(c.id), onChange: e => { if (e.target.checked) selected.add(c.id); else selected.delete(c.id); updateBulk(); } })
-          : c.id;
-        return [chk, c.teacher_name, c.student_name, c.book_title, c.quantity, fmtMoney(c.net), badge(c.status),
-          isOwner() && canCredit(c.status) ? el('button', { className: 'btn btn-success btn-sm', onClick: () => creditSingleCommission(c) }, 'إضافة للحساب') : ''];
-      }),
-      'لا توجد عمولات'
-    ));
+    const { data } = await api(`teacher-commissions/aggregated${qs.toString() ? '?' + qs : ''}`);
+    const hideTeacherCol = isTeacher() || !!fTeacher;
+    const headers = [
+      ...(hideTeacherCol ? [] : [t('navTeachers')]),
+      t('navBooks'),
+      { label: t('totalOutstandingComm'), num: true },
+      '',
+    ];
+    const rows = data.map(row => [
+      ...(hideTeacherCol ? [] : [row.teacher_name]),
+      el('strong', {}, row.book_title),
+      fmtMoney(row.total_outstanding),
+      el('div', { className: 'row-actions' },
+        el('button', {
+          className: 'btn btn-secondary btn-sm',
+          onClick: () => modalBookCommissionDetails(row.teacher_id, row.book_id),
+        }, t('details')),
+        isOwner() && Number(row.total_outstanding) > 0 ? el('button', {
+          className: 'btn btn-success btn-sm',
+          onClick: () => confirmAndDistributeBook({
+            teacherId: row.teacher_id,
+            bookId: row.book_id,
+            teacherName: row.teacher_name,
+            bookTitle: row.book_title,
+            totalEligible: row.total_outstanding,
+            ordersCount: row.orders_count,
+            reopenDetails: false,
+          }),
+        }, t('distributeFullBtn')) : null
+      ),
+    ]);
+    wrap.replaceChildren(renderTable(headers, rows, t('noData'), t('commAggSubtitle')));
   };
+
   await load();
-  return el('div', { className: 'bento-card' },
-    el('div', { className: 'toolbar', style: 'margin-bottom:14px' },
+  return el('div', { className: 'bento-card form-stack' },
+    el('div', { className: 'toolbar' },
       el('div', { className: 'filter-row' },
         !isTeacher() ? (() => { const s = teacherSelect('t', '', false, true); s.onchange = e => { fTeacher = e.target.value; load(); }; return s; })() : null,
-        el('select', { onChange: e => { fStatus = e.target.value; load(); } },
-          el('option', { value: '' }, 'كل الحالات'),
-          el('option', { value: 'CONFIRMED' }, 'مؤكدة غير موزعة'),
-          el('option', { value: 'PENDING' }, 'معلقة (قيد الاستلام)'),
-          el('option', { value: 'CREDITED' }, 'مضافة للحساب'),
-          el('option', { value: 'REVERSED' }, 'ملغاة')
-        ),
-      ),
-      isOwner() ? bulkBtn : null
+        el('span', { className: 'bento-card-subtitle' }, t('commAggSubtitle'))
+      )
     ),
     wrap
+  );
+}
+
+async function modalBookCommissionDetails(teacherId, bookId) {
+  const { data: d } = await api(`teacher-commissions/book-details?teacherId=${teacherId}&bookId=${bookId}`);
+  const distBtn = isOwner() && Number(d.totalEligible) > 0
+    ? el('button', {
+        className: 'btn btn-success',
+        onClick: () => confirmAndDistributeBook({
+          teacherId,
+          bookId,
+          teacherName: d.teacherName,
+          bookTitle: d.bookTitle,
+          totalEligible: d.totalEligible,
+          ordersCount: d.ordersCount,
+          reopenDetails: true,
+        }),
+      }, t('distributeFullBtn'))
+    : null;
+
+  openModal(
+    `${d.bookTitle} — ${d.teacherName}`,
+    el('div', { className: 'form-stack' },
+      el('div', { className: 'kpi-grid' },
+        kpiCard(t('navTeachers'), d.teacherName, '', 'comm'),
+        kpiCard(t('navBooks'), d.bookTitle, '', 'student'),
+        kpiCard(t('totalOutstandingComm'), fmtMoney(d.totalEligible), `${t('ordersCount')}: ${d.ordersCount}`, 'cash'),
+      ),
+      renderTable(
+        [
+          t('orderNumber'),
+          t('studentName'),
+          t('date'),
+          { label: t('quantity'), num: true },
+          { label: t('commPerCopy'), num: true },
+          { label: t('orderTotalComm'), num: true },
+          { label: t('alreadyDistributed'), num: true },
+          { label: t('remainingEligible'), num: true },
+        ],
+        d.orders.map(o => [
+          el('strong', {}, o.order_reference),
+          emptyIfNull(o.student_name),
+          fmtDate(o.order_date),
+          o.quantity,
+          fmtMoney(o.commission_per_copy),
+          fmtMoney(o.total_commission),
+          fmtMoney(o.amount_distributed),
+          el('strong', { style: 'color:var(--cash)' }, fmtMoney(o.remaining_eligible)),
+        ]),
+        t('noData')
+      )
+    ),
+    {
+      wide: true,
+      footer: [
+        distBtn,
+        el('button', { className: 'btn btn-secondary', onClick: closeModal }, t('close')),
+      ],
+    }
   );
 }
 
@@ -1213,18 +1308,18 @@ async function viewCommissions() {
 // 9. REPORTS
 // ============================================================
 const REPORTS = [
-  ['teachers-financial-summary', 'الملخص المالي للمدرسين'],
-  ['teacher-order-debt', 'مديونية طلبات المدرسين'],
-  ['student-sales', 'مبيعات وطلبات الطلاب'],
-  ['student-collections', 'تحصيلات الطلاب'],
-  ['teacher-account-ledger', 'كشف الحساب النقدي'],
-  ['teacher-commissions', 'تقرير العمولات'],
+  ['teachers-financial-summary', 'الملخص المالي للمدرسين', 'Teachers Financial Summary'],
+  ['teacher-order-debt', 'مديونية طلبات المدرسين', 'Teacher Order Debt'],
+  ['student-sales', 'مبيعات وطلبات الطلاب', 'Student Sales'],
+  ['student-collections', 'تحصيلات الطلاب', 'Student Collections'],
+  ['teacher-account-ledger', 'كشف الحساب النقدي', 'Teacher Cash Ledger'],
+  ['teacher-commissions', 'تقرير العمولات', 'Commissions Report'],
 ];
 
 async function viewReports() {
   const wrap = el('div');
   const repSel = el('select', { onChange: e => { state.reportName = e.target.value; run(); } },
-    ...REPORTS.map(([k, l]) => el('option', { value: k, selected: state.reportName === k }, l)));
+    ...REPORTS.map(([k, ar, en]) => el('option', { value: k, selected: state.reportName === k }, getLang() === 'en' ? en : ar)));
   const tSel = teacherSelect('teacherId', '', false, true);
   const fromIn = el('input', { type: 'date' });
   const toIn = el('input', { type: 'date' });
@@ -1238,21 +1333,21 @@ async function viewReports() {
   };
 
   const run = async () => {
-    wrap.replaceChildren(el('div', { className: 'loading-bar' }, 'جارٍ تشغيل التقرير...'));
+    wrap.replaceChildren(el('div', { className: 'loading-bar' }, t('loading')));
     const qs = buildQs();
     const { data } = await api(`reports/${state.reportName}${qs ? '?' + qs : ''}`);
-    const heads = data.columns.map(([, label]) => label);
+    const heads = data.columns.map(([k, label]) => getLang() === 'en' ? k : label);
     const rows = data.rows.map(r => data.columns.map(([k]) => emptyIfNull(r[k])));
-    wrap.replaceChildren(renderTable(heads, rows, 'لا توجد نتائج للتقرير'));
+    wrap.replaceChildren(renderTable(heads, rows, t('noData')));
   };
 
   await run();
   return el('div', { className: 'bento-card form-stack' },
     el('div', { className: 'toolbar' },
-      el('div', { className: 'filter-row' }, repSel, tSel, fromIn, toIn, el('button', { className: 'btn btn-primary btn-sm', onClick: run }, 'تشغيل')),
+      el('div', { className: 'filter-row' }, repSel, tSel, fromIn, toIn, el('button', { className: 'btn btn-primary btn-sm', onClick: run }, t('runReport'))),
       el('div', { className: 'row-actions' },
-        el('button', { className: 'btn btn-secondary btn-sm', onClick: () => window.print() }, 'طباعة'),
-        el('button', { className: 'btn btn-success btn-sm', onClick: () => downloadCsv(`reports/${state.reportName}/export?${buildQs()}`, `${state.reportName}.csv`).catch(e => toast(e.message, 'error')) }, 'تصدير CSV'),
+        el('button', { className: 'btn btn-secondary btn-sm', onClick: () => window.print() }, t('print')),
+        el('button', { className: 'btn btn-success btn-sm', onClick: () => downloadCsv(`reports/${state.reportName}/export?${buildQs()}`, `${state.reportName}.csv`).catch(e => toast(e.message, 'error')) }, t('exportCsv')),
       )
     ),
     wrap
@@ -1265,10 +1360,10 @@ async function viewReports() {
 async function viewAuditLogs() {
   const { data } = await api('audit-logs?pageSize=100');
   return el('div', { className: 'bento-card' },
-    renderTable(['الوقت', 'العملية', 'المدرس', 'المستخدم', 'الكيان', 'تفاصيل'],
+    renderTable([t('date'), t('status'), t('navTeachers'), t('username'), 'Entity', t('notes')],
       data.map(l => [fmtDateTime(l.created_at), l.title || l.event_type, emptyIfNull(l.teacher_name), emptyIfNull(l.created_by), l.entity_type,
         el('span', { className: 'ltr', style: 'font-size:11px;color:var(--text-muted)' }, JSON.stringify(l.details || {}))]),
-      'لا توجد سجلات تدقيق')
+      t('noData'))
   );
 }
 
@@ -1279,31 +1374,31 @@ async function viewUsers() {
   const { data } = await api('users');
   return el('div', { className: 'bento-card' },
     el('div', { className: 'toolbar', style: 'margin-bottom:14px' },
-      el('span', { className: 'bento-card-subtitle' }, 'إدارة حسابات المالك والموظفين الداخليين'),
-      el('button', { className: 'btn btn-primary', onClick: () => modalCreateUser() }, '+ إضافة مستخدم')
+      el('span', { className: 'bento-card-subtitle' }, t('subUsers')),
+      el('button', { className: 'btn btn-primary', onClick: () => modalCreateUser() }, `+ ${t('navUsers')}`)
     ),
-    renderTable(['اسم المستخدم', 'الاسم المعروض', 'الصلاحية', 'المدرس المرتبط', 'الحالة', ''],
+    renderTable([t('username'), 'Name', t('status'), t('navTeachers'), t('active'), ''],
       data.map(u => [u.username, emptyIfNull(u.display_name),
-        badge(u.role === 'OWNER' ? 'blue' : u.role === 'TEACHER' ? 'amber' : 'sky', u.role === 'OWNER' ? 'مالك' : u.role === 'TEACHER' ? 'مدرس' : 'موظف'),
+        badge(u.role === 'OWNER' ? 'blue' : u.role === 'TEACHER' ? 'amber' : 'sky', u.role === 'OWNER' ? t('roleOwner') : u.role === 'TEACHER' ? t('roleTeacher') : t('roleStaff')),
         emptyIfNull(u.teacher_name),
-        badge(u.is_active ? 'PAID' : 'CANCELLED', u.is_active ? 'نشط' : 'معطّل'),
+        badge(u.is_active ? 'PAID' : 'CANCELLED', u.is_active ? t('active') : t('inactive')),
         el('div', { className: 'row-actions' },
-          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalResetPw(u) }, 'كلمة المرور'),
+          el('button', { className: 'btn btn-secondary btn-sm', onClick: () => modalResetPw(u) }, t('changePassword')),
           u.username !== state.user.username ? el('button', { className: `btn btn-sm ${u.is_active ? 'btn-ghost btn-danger-text' : 'btn-success'}`, onClick: async () => {
             await api(`users/${u.id}/${u.is_active ? 'deactivate' : 'reactivate'}`, { method: 'POST', key: crypto.randomUUID() });
-            toast('تم تحديث حالة المستخدم', 'success'); navigate('users');
-          } }, u.is_active ? 'تعطيل' : 'تفعيل') : ''
+            toast(t('updatedOk'), 'success'); navigate('users');
+          } }, u.is_active ? t('deactivate') : t('activate')) : ''
         )]))
   );
 }
 
 function modalCreateUser() {
   const roleSel = el('select', { name: 'role' },
-    el('option', { value: 'STAFF' }, 'موظف'),
-    el('option', { value: 'TEACHER' }, 'مدرس (يطلب كتبه فقط)'),
-    el('option', { value: 'OWNER' }, 'مالك')
+    el('option', { value: 'STAFF' }, t('roleStaff')),
+    el('option', { value: 'TEACHER' }, t('roleTeacher')),
+    el('option', { value: 'OWNER' }, t('roleOwner'))
   );
-  const tWrap = field('المدرس المرتبط *', teacherSelect('teacherId', '', false, false));
+  const tWrap = field(t('navTeachers'), teacherSelect('teacherId', '', false, false));
   tWrap.hidden = true;
   tWrap.querySelector('select').required = false;
   roleSel.onchange = () => {
@@ -1311,52 +1406,149 @@ function modalCreateUser() {
     tWrap.hidden = !isT;
     tWrap.querySelector('select').required = isT;
   };
-  openFormModal('إضافة مستخدم جديد',
+  openFormModal(t('navUsers'),
     el('div', { className: 'form-grid' },
-      field('اسم المستخدم (إنجليزي) *', el('input', { name: 'username', required: true, placeholder: 'staff1' })),
-      field('الاسم المعروض', el('input', { name: 'displayName', placeholder: 'الاسم' })),
-      field('كلمة المرور (10+ أحرف) *', el('input', { name: 'password', type: 'password', required: true })),
-      field('الصلاحية', roleSel),
+      field(t('username'), el('input', { name: 'username', required: true })),
+      field('Display Name', el('input', { name: 'displayName' })),
+      field(t('newPassword'), el('input', { name: 'password', type: 'password', required: true })),
+      field(t('status'), roleSel),
       tWrap,
     ),
     async (fd, key) => {
       await api('users', { body: Object.fromEntries(fd), key });
-      toast('تم إنشاء المستخدم بنجاح', 'success');
+      toast(t('savedOk'), 'success');
       navigate('users');
     }
   );
 }
 
 function modalResetPw(u) {
-  openFormModal(`إعادة تعيين كلمة مرور: ${u.username}`,
-    field('كلمة المرور الجديدة (10+ أحرف) *', el('input', { name: 'password', type: 'password', required: true })),
+  openFormModal(`${t('changePassword')}: ${u.username}`,
+    field(t('newPassword'), el('input', { name: 'password', type: 'password', required: true })),
     async (fd, key) => {
       await api(`users/${u.id}/reset-password`, { body: { password: fd.get('password') }, key });
-      toast('تم تحديث كلمة المرور', 'success');
+      toast(t('updatedOk'), 'success');
     }
   );
 }
 
 // ============================================================
-// 12. SETTINGS & TELEGRAM (OWNER)
+// 12. SETTINGS & TELEGRAM (OWNER) + ARC AGENCY FOOTER
 // ============================================================
+const svgIcon = pathD => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none');
+  s.setAttribute('stroke', 'currentColor');
+  s.setAttribute('stroke-width', '1.8');
+  s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round');
+  s.setAttribute('class', 'contact-icon');
+  s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', pathD);
+  s.append(p);
+  return s;
+};
+
+const ICON_USER = 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z';
+const ICON_PHONE = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z';
+const ICON_MSG = 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z';
+const ICON_MAIL = 'M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z M22 6l-10 7L2 6';
+const ICON_GLOBE = 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z';
+
+function formatWaHref(num) {
+  const digits = String(num || '').replace(/\D/g, '');
+  if (!digits) return '#';
+  const intl = digits.startsWith('0') ? '2' + digits : digits;
+  return `https://wa.me/${intl}`;
+}
+
+function renderSettingsFooter(ownerContact) {
+  const hasOwnerInfo = ownerContact.name || ownerContact.phone || ownerContact.whatsapp || ownerContact.email;
+  return el('footer', { className: 'bento-card settings-footer' },
+    el('div', { className: 'settings-footer-grid' },
+      // 1. Branding Section (Fixed ARC Agency)
+      el('div', { className: 'footer-col' },
+        el('a', { href: 'https://arcagency.tech', target: '_blank', rel: 'noopener noreferrer', className: 'arc-brand-box', style: 'text-decoration:none' },
+          el('img', { src: '/images/arc-agency-logo.png', alt: 'ARC Agency', className: 'arc-logo' }),
+          el('span', { className: 'arc-powered' }, t('poweredByArc'))
+        ),
+        el('div', { className: 'contact-row' },
+          svgIcon(ICON_GLOBE),
+          el('a', { href: 'https://arcagency.tech', target: '_blank', rel: 'noopener noreferrer', className: 'contact-link' }, `${t('contactWebsite')}: arcagency.tech`)
+        )
+      ),
+      // 2. Contact Admin Section (Editable Library Owner)
+      el('div', { className: 'footer-col' },
+        el('h4', { className: 'footer-col-title' }, t('contactAdmin')),
+        hasOwnerInfo ? el('div', { className: 'contact-list' },
+          ownerContact.name ? el('div', { className: 'contact-row' }, svgIcon(ICON_USER), el('span', {}, `${t('contactName')}: ${ownerContact.name}`)) : null,
+          ownerContact.phone ? el('div', { className: 'contact-row' }, svgIcon(ICON_PHONE), el('a', { href: `tel:${ownerContact.phone}`, className: 'contact-link ltr' }, ownerContact.phone)) : null,
+          ownerContact.whatsapp ? el('div', { className: 'contact-row' }, svgIcon(ICON_MSG), el('a', { href: formatWaHref(ownerContact.whatsapp), target: '_blank', rel: 'noopener noreferrer', className: 'contact-link ltr' }, `${t('contactWhatsapp')}: ${ownerContact.whatsapp}`)) : null,
+          ownerContact.email ? el('div', { className: 'contact-row' }, svgIcon(ICON_MAIL), el('a', { href: `mailto:${ownerContact.email}`, className: 'contact-link ltr' }, ownerContact.email)) : null,
+        ) : el('p', { className: 'bento-card-subtitle' }, t('noContactInfo'))
+      ),
+      // 3. Technical Support Section (Fixed ARC Agency)
+      el('div', { className: 'footer-col' },
+        el('h4', { className: 'footer-col-title' }, t('technicalSupport')),
+        el('div', { className: 'contact-list' },
+          el('div', { className: 'contact-row' }, svgIcon(ICON_MSG), el('a', { href: 'https://wa.me/201026477287', target: '_blank', rel: 'noopener noreferrer', className: 'contact-link ltr' }, `${t('contactWhatsapp')}: 01026477287`)),
+          el('div', { className: 'contact-row' }, svgIcon(ICON_MAIL), el('a', { href: 'mailto:abdallah.sameh.elsanhory@gmail.com', className: 'contact-link ltr' }, 'abdallah.sameh.elsanhory@gmail.com')),
+          el('div', { className: 'contact-row' }, svgIcon(ICON_GLOBE), el('a', { href: 'https://arcagency.tech', target: '_blank', rel: 'noopener noreferrer', className: 'contact-link' }, `${t('contactWebsite')}: arcagency.tech`)),
+        )
+      )
+    )
+  );
+}
+
+async function refreshAppFooter() {
+  const host = document.querySelector('#app-footer');
+  if (!host || !state.user) return;
+  try {
+    const { data } = await api('owner-contact');
+    host.replaceChildren(renderSettingsFooter(data));
+  } catch {
+    host.replaceChildren(renderSettingsFooter({}));
+  }
+}
+
 async function viewSettings() {
   const [{ data: gen }, { data: tg }] = await Promise.all([api('settings'), api('telegram/settings')]);
   const pick = teacherSelect('teacherId', '', false, false);
-  const out = el('div');
 
   const genForm = el('form', { className: 'form-stack', onSubmit: async e => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    await api('settings', { method: 'PATCH', body: Object.fromEntries(fd) });
-    document.querySelector('#sidebar-app-name').textContent = fd.get('app_name') || 'مكتبة كيان';
-    toast('تم حفظ إعدادات المكتبة', 'success');
+    try {
+      await api('settings', { method: 'PATCH', body: Object.fromEntries(fd) });
+      toast(t('savedOk'), 'success');
+    } catch (err) { toast(err.message, 'error'); }
   } },
     el('div', { className: 'form-grid' },
-      field('اسم المكتبة', el('input', { name: 'app_name', value: gen.app_name || 'مكتبة كيان' })),
-      field('العملة', el('input', { name: 'currency', value: gen.currency || 'EGP' })),
+      field(t('appName'), el('input', { name: 'app_name', value: gen.app_name || 'مكتبة كيان' })),
+      field(t('currency'), el('input', { name: 'currency', value: gen.currency || 'EGP' })),
     ),
-    el('button', { type: 'submit', className: 'btn btn-primary', style: 'align-self:flex-start' }, 'حفظ الإعدادات العامة')
+    el('button', { type: 'submit', className: 'btn btn-primary', style: 'align-self:flex-start' }, t('saveChanges'))
+  );
+
+  const contactForm = el('form', { className: 'form-stack', onSubmit: async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      await api('settings', { method: 'PATCH', body: Object.fromEntries(fd) });
+      await refreshAppFooter();
+      toast(t('savedOk'), 'success');
+    } catch (err) { toast(err.message, 'error'); }
+  } },
+    el('p', { className: 'bento-card-subtitle', style: 'margin:0' }, t('ownerContactSubtitle')),
+    el('div', { className: 'form-grid' },
+      field(t('contactName'), el('input', { name: 'owner_contact_name', value: gen.owner_contact_name || '' })),
+      field(t('contactPhone'), el('input', { name: 'owner_contact_phone', value: gen.owner_contact_phone || '' })),
+      field(t('contactWhatsapp'), el('input', { name: 'owner_contact_whatsapp', value: gen.owner_contact_whatsapp || '' })),
+      field(t('contactEmail'), el('input', { name: 'owner_contact_email', type: 'email', value: gen.owner_contact_email || '' })),
+    ),
+    el('button', { type: 'submit', className: 'btn btn-primary', style: 'align-self:flex-start' }, t('saveChanges'))
   );
 
   const tgForm = el('form', { className: 'form-stack', onSubmit: async e => {
@@ -1364,32 +1556,32 @@ async function viewSettings() {
     const fd = new FormData(e.target);
     try {
       await api('telegram/settings', { body: { botToken: fd.get('botToken'), chatId: fd.get('chatId') } });
-      toast('تم حفظ إعدادات تيليجرام بشكل مشفر', 'success');
+      toast(t('savedOk'), 'success');
       navigate('settings');
     } catch (err) { toast(err.message, 'error'); }
   } },
-    el('div', { className: 'alert alert-info' }, `الحالة: ${tg.tokenConfigured ? `رمز البوت محفوظ ومقنّع (${tg.maskedToken})` : 'غير مضبوط بعد'} | المحادثة: ${tg.maskedChatId || 'غير محددة'}`),
+    el('div', { className: 'alert alert-info' }, `${tg.tokenConfigured ? tg.maskedToken : t('inactive')} | ${tg.maskedChatId || '—'}`),
     el('div', { className: 'form-grid' },
-      field('رمز البوت (اتركه فارغاً للإبقاء على المحفوظ)', el('input', { name: 'botToken', type: 'password', placeholder: '123456:ABC...' })),
-      field('معرّف محادثة المالك (Chat ID) *', el('input', { name: 'chatId', required: true, value: tg.chatId || '' })),
+      field('Bot Token', el('input', { name: 'botToken', type: 'password', placeholder: '123456:ABC...' })),
+      field('Chat ID *', el('input', { name: 'chatId', required: true, value: tg.chatId || '' })),
     ),
     el('div', { className: 'row-actions' },
-      el('button', { type: 'submit', className: 'btn btn-primary' }, 'حفظ إعدادات تيليجرام'),
+      el('button', { type: 'submit', className: 'btn btn-primary' }, t('saveChanges')),
       el('button', { type: 'button', className: 'btn btn-secondary', onClick: async () => {
-        try { await api('telegram/test', { body: {} }); toast('تم إرسال رسالة اختبار بنجاح', 'success'); }
+        try { await api('telegram/test', { body: {} }); toast(t('savedOk'), 'success'); }
         catch (err) { toast(err.message, 'error'); }
-      } }, 'اختبار الاتصال')
+      } }, t('testConnection'))
     )
   );
 
   return el('div', { className: 'form-stack' },
-    el('div', { className: 'bento-card' }, el('h3', { className: 'bento-card-title', style: 'margin-bottom:12px' }, 'الإعدادات العامة'), genForm),
-    el('div', { className: 'bento-card' }, el('h3', { className: 'bento-card-title', style: 'margin-bottom:12px' }, 'إعدادات بوت تيليجرام (مشفر)'), tgForm),
+    el('div', { className: 'bento-card' }, el('h3', { className: 'bento-card-title', style: 'margin-bottom:12px' }, t('navSettings')), genForm),
+    el('div', { className: 'bento-card' }, el('h3', { className: 'bento-card-title', style: 'margin-bottom:12px' }, t('contactAdmin')), contactForm),
+    el('div', { className: 'bento-card' }, el('h3', { className: 'bento-card-title', style: 'margin-bottom:12px' }, 'Telegram'), tgForm),
     el('div', { className: 'bento-card form-stack' },
-      el('h3', { className: 'bento-card-title' }, 'معاينة وإرسال ملخص مديونية مدرس'),
+      el('h3', { className: 'bento-card-title' }, t('sendTelegramBtn')),
       el('div', { className: 'toolbar' }, pick,
-        el('button', { className: 'btn btn-primary btn-sm', onClick: () => { if (pick.value) modalTelegramPreview(pick.value, pick.selectedOptions[0]?.textContent || ''); else toast('اختر مدرساً أولاً', 'error'); } }, 'معاينة وإرسال')),
-      out
+        el('button', { className: 'btn btn-primary btn-sm', onClick: () => { if (pick.value) modalTelegramPreview(pick.value, pick.selectedOptions[0]?.textContent || ''); else toast(t('chooseTeacher'), 'error'); } }, t('open'))),
     )
   );
 }
@@ -1399,45 +1591,45 @@ async function modalTelegramPreview(teacherId, name) {
   let current = await api(`telegram/preview?teacherId=${teacherId}&reportType=${reportType}`).then(r => r.data);
 
   const typeSel = el('select', { style: 'min-width:240px' },
-    el('option', { value: 'FINANCIAL', selected: true }, 'تقرير الحساب المالي للمدرس'),
-    el('option', { value: 'INVENTORY' }, 'تقرير جردي كامل للمدرس'),
+    el('option', { value: 'FINANCIAL', selected: true }, t('tgFinancial')),
+    el('option', { value: 'INVENTORY' }, t('tgInventory')),
   );
-  const statusEl = el('div', { className: 'alert alert-info' }, current.chatConfigured ? `سيتم الإرسال إلى محادثة المدرس/المستلم المحددة: ${current.maskedChatId}` : 'إعدادات تيليجرام غير مكتملة — يمكنك نسخ الرسالة لإرسالها يدوياً.');
+  const statusEl = el('div', { className: 'alert alert-info' }, current.chatConfigured ? `${current.maskedChatId}` : t('inactive'));
   const box = el('div', { className: 'preview-box' }, current.message);
 
   typeSel.onchange = async () => {
     reportType = typeSel.value;
-    box.textContent = 'جارٍ تجهيز التقرير...';
+    box.textContent = t('loading');
     current = (await api(`telegram/preview?teacherId=${teacherId}&reportType=${reportType}`)).data;
     box.textContent = current.message;
   };
 
   openModal(
-    `معاينة تقرير المدرس عبر تيليجرام — ${name}`,
+    `${t('sendTelegramBtn')} — ${name}`,
     el('div', { className: 'form-stack' },
-      field('نوع التقرير المرسل للمدرس', typeSel),
+      field(t('tgReportType'), typeSel),
       statusEl,
       box
     ),
     {
       wide: true,
       footer: [
-        el('button', { className: 'btn btn-secondary', onClick: async () => { await navigator.clipboard.writeText(current.message); toast('تم نسخ الرسالة للحافظة', 'success'); } }, 'نسخ الرسالة'),
+        el('button', { className: 'btn btn-secondary', onClick: async () => { await navigator.clipboard.writeText(current.message); toast(t('savedOk'), 'success'); } }, t('copyMessage')),
         current.chatConfigured ? el('button', { className: 'btn btn-primary', onClick: async () => {
           try {
             await api('telegram/send', { body: { teacherId, reportType, message: current.message, at: current.at } });
-            toast('تم إرسال التقرير عبر تيليجرام بنجاح', 'success');
+            toast(t('savedOk'), 'success');
             closeModal();
           } catch (err) { toast(err.message, 'error'); }
-        } }, 'إرسال التقرير عبر تيليجرام') : null,
-        el('button', { className: 'btn btn-ghost', onClick: closeModal }, 'إغلاق'),
+        } }, t('sendTelegram')) : null,
+        el('button', { className: 'btn btn-ghost', onClick: closeModal }, t('close')),
       ],
     }
   );
 }
 
 // ============================================================
-// GLOBAL SEARCH & AUTH FLOW
+// GLOBAL SEARCH, LANGUAGE SWITCHER & AUTH FLOW
 // ============================================================
 let searchTimer;
 const searchInput = document.querySelector('#global-search');
@@ -1450,12 +1642,12 @@ searchInput.addEventListener('input', () => {
     try {
       const { data } = await api(`search?q=${encodeURIComponent(q)}`);
       const groups = [
-        ['المدرسون', data.teachers.map(t => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; navigate('teachers', { teacherId: t.id, tab: 'overview' }); } }, t.name, 'مدرس'))],
-        ['الكتب', data.books.map(b => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; navigate('books'); } }, b.title, 'كتاب'))],
-        ['طلبات المدرسين', data.teacherOrders.map(o => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; modalTeacherOrderDetail(o.order_id); } }, `${o.order_number} — ${o.teacher_name}`, fmtMoney(o.outstanding)))],
-        ['طلبات الطلاب', data.studentOrders.map(o => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; modalStudentOrderDetail(o.id); } }, `${o.order_number} — ${o.student_name}`, fmtMoney(o.outstanding)))],
+        [t('navTeachers'), data.teachers.map(tr => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; navigate('teachers', { teacherId: tr.id, tab: 'overview' }); } }, tr.name, t('roleTeacher')))],
+        [t('navBooks'), data.books.map(b => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; navigate('books'); } }, b.title, t('navBooks')))],
+        [t('navTeacherOrders'), data.teacherOrders.map(o => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; modalTeacherOrderDetail(o.order_id); } }, `${o.order_number} — ${o.teacher_name}`, fmtMoney(o.outstanding)))],
+        [t('navStudentOrders'), data.studentOrders.map(o => el('button', { className: 'search-hit', onClick: () => { searchDrop.hidden = true; modalStudentOrderDetail(o.id); } }, `${o.order_number} — ${o.student_name}`, fmtMoney(o.outstanding)))],
       ].filter(([, arr]) => arr.length);
-      if (!groups.length) searchDrop.replaceChildren(el('div', { className: 'empty-state', style: 'padding:12px' }, 'لا توجد نتائج'));
+      if (!groups.length) searchDrop.replaceChildren(el('div', { className: 'empty-state', style: 'padding:12px' }, t('noData')));
       else searchDrop.replaceChildren(...groups.flatMap(([title, hits]) => [el('div', { className: 'search-group-title' }, title), ...hits]));
       searchDrop.hidden = false;
     } catch { searchDrop.hidden = true; }
@@ -1463,13 +1655,23 @@ searchInput.addEventListener('input', () => {
 });
 document.addEventListener('click', e => { if (!searchDrop.contains(e.target) && e.target !== searchInput) searchDrop.hidden = true; });
 
+function switchLanguage() {
+  setLang(getLang() === 'en' ? 'ar' : 'en');
+  applyStaticTranslations();
+  if (state.user) {
+    navigate(state.route);
+    refreshAppFooter();
+  }
+}
+
 function showApp() {
   document.querySelector('#login-view').hidden = true;
   document.querySelector('#app-shell').hidden = false;
-  document.querySelector('#user-display-name').textContent = state.user?.displayName || state.user?.username || 'مستخدم';
-  document.querySelector('#user-avatar').textContent = (state.user?.displayName || state.user?.username || 'م').slice(0, 1);
-  document.querySelector('#user-role-badge').textContent = isOwner() ? 'مالك النظام' : isTeacher() ? 'مدرس' : 'موظف';
+  document.querySelector('#user-display-name').textContent = state.user?.displayName || state.user?.username || '';
+  document.querySelector('#user-avatar').textContent = (state.user?.displayName || state.user?.username || 'K').slice(0, 1);
+  applyStaticTranslations();
   navigate('dashboard');
+  refreshAppFooter();
 }
 
 function doLogout(silent = false) {
@@ -1478,6 +1680,7 @@ function doLogout(silent = false) {
   state.user = null;
   document.querySelector('#app-shell').hidden = true;
   document.querySelector('#login-view').hidden = false;
+  applyStaticTranslations();
 }
 
 document.querySelector('#login-form').addEventListener('submit', async e => {
@@ -1500,24 +1703,28 @@ document.querySelector('#login-form').addEventListener('submit', async e => {
 
 document.querySelector('#btn-logout').onclick = () => doLogout(false);
 document.querySelector('#btn-refresh').onclick = () => navigate(state.route);
+document.querySelector('#btn-lang').onclick = switchLanguage;
+document.querySelector('#btn-lang-login').onclick = switchLanguage;
 document.querySelector('#menu-toggle').onclick = () => toggleSidebar(true);
 document.querySelector('#sidebar-close').onclick = () => toggleSidebar(false);
 document.querySelector('#sidebar-backdrop').onclick = () => toggleSidebar(false);
 document.querySelector('#btn-change-pw').onclick = () => {
-  openFormModal('تغيير كلمة المرور',
+  openFormModal(t('changePassword'),
     el('div', { className: 'form-stack' },
-      field('كلمة المرور الحالية *', el('input', { name: 'currentPassword', type: 'password', required: true })),
-      field('كلمة المرور الجديدة (10+ أحرف) *', el('input', { name: 'newPassword', type: 'password', required: true })),
+      field(t('currentPassword'), el('input', { name: 'currentPassword', type: 'password', required: true })),
+      field(t('newPassword'), el('input', { name: 'newPassword', type: 'password', required: true })),
     ),
     async (fd, key) => {
       await api('auth/change-password', { body: Object.fromEntries(fd), key });
-      toast('تم تغيير كلمة المرور، يرجى تسجيل الدخول مجددًا', 'success');
+      toast(t('passwordChanged'), 'success');
       doLogout(true);
     }
   );
 };
 
 // Boot
+applyDocumentLang();
+applyStaticTranslations();
 if (getToken()) {
   api('auth/me').then(({ data }) => { state.user = data; setSession(getToken(), data); showApp(); }).catch(() => doLogout(true));
 }

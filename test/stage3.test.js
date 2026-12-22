@@ -10,8 +10,8 @@ test('cancellations, refunds and commission reversal', async () => {
   };
   token = (await call('auth/login', { username: 'boss3', password: 'test-password-1' })).data.token;
   const teacherId = (await call('teachers', { name: 'ن' })).data.id;
-  const bookId = (await call('books', { title: 'ب', bookCode: 'S3-BK', author: 'مؤلف', publisher: 'ناشر', ownerTeacherId: teacherId, libraryPrice: '58.00', sellingPrice: '65.00' })).data.id;
-  const book100 = (await call('books', { title: 'ب100', bookCode: 'S3-BK100', author: 'مؤلف', publisher: 'ناشر', ownerTeacherId: teacherId, libraryPrice: '100.00', sellingPrice: '110.00' })).data.id;
+  const bookId = (await call('books', { title: 'ب', ownerTeacherId: teacherId, libraryPrice: '58.00', sellingPrice: '65.00' })).data.id;
+  const book100 = (await call('books', { title: 'ب100', ownerTeacherId: teacherId, libraryPrice: '100.00', sellingPrice: '110.00' })).data.id;
   const make = async () => (await call('student-orders', { teacherId, studentName: 'ط', items: [{ bookId, quantity: 20 }] })).data.id;
   const mine = async () => (await call('teachers')).data.find(t => t.id === teacherId);
   const credit = async () => call('commission-credits', { commissionId: (await call('teacher-commissions')).data.find(c => c.teacher_id === teacherId && c.status === 'PENDING').id });
