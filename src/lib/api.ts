@@ -1,6 +1,5 @@
 import { errorText, getStoredLang, type Lang } from './i18n';
 
-const TOKEN_KEY = 'kayan_lib_token';
 const USER_KEY = 'kayan_lib_user';
 
 export interface AuthUser {
@@ -14,8 +13,8 @@ export interface AuthUser {
 export const PAYMENT_METHOD_CODES = ['CASH', 'VODAFONE_CASH', 'INSTA_PAY', 'FAWRY', 'OTHER'] as const;
 
 export function getToken(): string {
-  if (typeof window === 'undefined') return '';
-  return sessionStorage.getItem(TOKEN_KEY) || '';
+  // Compatibility accessor only. Authentication is delivered by the HttpOnly kayan_session cookie.
+  return '';
 }
 
 export function getStoredUser(): AuthUser | null {
@@ -27,13 +26,11 @@ export function getStoredUser(): AuthUser | null {
   }
 }
 
-export function setSession(token: string, user: AuthUser): void {
-  sessionStorage.setItem(TOKEN_KEY, token);
+export function setSession(_token: string, user: AuthUser): void {
   sessionStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
 export function clearSession(): void {
-  sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
 }
 
@@ -64,6 +61,7 @@ export async function api<T = any>(
     res = await fetch(`/api/v1/${path}`, {
       method: m,
       headers,
+      credentials: 'same-origin',
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
@@ -80,9 +78,27 @@ export async function api<T = any>(
 
 export async function downloadCsv(path: string, filename: string): Promise<void> {
   const res = await fetch(`/api/v1/${path}`, {
-    headers: { authorization: `Bearer ${getToken()}` },
+    credentials: 'same-origin',
   });
   if (!res.ok) throw new Error(errorText(getStoredLang(), 'GENERIC'));
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function downloadPdf(path: string, filename: string): Promise<void> {
+  const res = await fetch(`/api/v1/${path}`, { credentials: 'same-origin' });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const code = body?.error?.code || 'GENERIC';
+    throw new ApiError(errorText(getStoredLang(), code), code, res.status);
+  }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

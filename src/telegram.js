@@ -111,6 +111,36 @@ async function send(db, messageText, user, teacherId) {
   return { sent: true };
 }
 
+export async function sendTelegramDocument(db, buffer, filename, caption, user, teacherId) {
+  const s = await read(db);
+  need(s.telegram_token && s.telegram_chat_id, 'TELEGRAM_NOT_CONFIGURED');
+  let botToken;
+  try { botToken = open(s.telegram_token); }
+  catch { throw new AppError('ENCRYPTION_KEY_MISSING', 500); }
+
+  const form = new FormData();
+  form.set('chat_id', s.telegram_chat_id);
+  form.set('caption', caption);
+  form.set('document', new Blob([buffer], { type: 'application/pdf' }), filename);
+
+  let ok = false;
+  try {
+    const baseUrl = process.env.TELEGRAM_API_URL ?? 'https://api.telegram.org';
+    const r = await fetch(`${baseUrl}/bot${botToken}/sendDocument`, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(15000),
+    });
+    const json = await r.json().catch(() => ({}));
+    ok = r.ok && json.ok === true;
+  } catch { ok = false; }
+
+  await log(db, user, ok ? 'TELEGRAM_PDF_SENT' : 'TELEGRAM_PDF_FAILED', 'teacher', teacherId ?? null, teacherId ?? null,
+    { filename, ok }, ok ? 'تم إرسال تقرير PDF عبر تيليجرام' : 'فشل إرسال تقرير PDF عبر تيليجرام');
+  if (!ok) throw new AppError('TELEGRAM_SEND_FAILED', 502);
+  return { sent: true, filename };
+}
+
 export async function telegramRoute(db, method, path, query, b, u) {
   ownerOnly(u.role);
   if (method === 'GET' && path === 'telegram/settings') return settings(db);

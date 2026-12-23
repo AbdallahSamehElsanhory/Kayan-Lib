@@ -61,7 +61,7 @@ export function KpiCard({
 }: {
   title: string;
   value: string;
-  note?: string;
+  note?: React.ReactNode;
   icon?: string;
   tone?: 'primary' | 'debt' | 'cash' | 'comm' | 'warn';
 }) {

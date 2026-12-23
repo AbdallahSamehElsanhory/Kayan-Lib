@@ -47,16 +47,10 @@ export function LoginView() {
         <div className="flex flex-col items-center text-center mb-6">
           <div className="w-14 h-14 rounded-[14px] bg-[var(--primary)] text-white flex items-center justify-center mb-3 shadow-[var(--shadow-sm)] overflow-hidden">
             <img
-              src="/images/library-logo.png"
+              src="/assets/brand/icon-512.png"
               alt={t('appName')}
-              className="w-full h-full object-cover"
-              onError={e => {
-                e.currentTarget.style.display = 'none';
-                const sib = e.currentTarget.nextElementSibling as HTMLElement | null;
-                if (sib) sib.style.display = 'inline-flex';
-              }}
+              className="w-full h-full object-contain"
             />
-            <i className="fa-solid fa-book-open text-xl hidden" aria-hidden="true" />
           </div>
           <h1 className="text-[22px] font-bold text-[var(--text-main)] m-0">{t('appName')}</h1>
           <p className="text-[13px] text-[var(--text-secondary)] mt-1 m-0">{t('appSubtitle')}</p>

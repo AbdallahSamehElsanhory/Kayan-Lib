@@ -3,27 +3,26 @@
   "private": true,
   "type": "module",
   "version": "1.0.0",
-  "description": "Library & Teacher Accounting System (Arabic RTL, Node.js + PostgreSQL)",
+  "description": "Library & Teacher Accounting System (Arabic RTL, Next.js + PostgreSQL)",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env scripts/run-app.mjs",
+    "dev": "next dev",
     "build": "next build",
-    "start": "node --env-file-if-exists=.env scripts/run-app.mjs --prod",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
-    "i18n:export": "node scripts/export-translations.mjs",
-    "i18n:sync": "node scripts/sync-translations.mjs",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "seed": "node --env-file-if-exists=.env scripts/seed.js",
     "create-owner": "node --env-file-if-exists=.env scripts/create-owner.js",
-    "check": "node --check src/server.js && node --check src/services.js && node --check src/stage2.js && node --check src/cancel.js && node --check src/telegram.js && node --check src/admin.js && node --check src/reports.js && node --check src/teacher-reports.js && node --check scripts/migrate.js && node --check scripts/seed.js && node --check scripts/create-owner.js && node --check scripts/export-translations.mjs && node --check scripts/sync-translations.mjs",
-    "test": "node --test --test-concurrency=1 test/*.test.js"
+    "check": "node --check src/services.js && node --check src/stage2.js && node --check src/cancel.js && node --check src/telegram.js && node --check src/admin.js && node --check src/reports.js && node --check src/teacher-reports.js && node --check src/lib/next-backend.js && node --check scripts/migrate.js && node --check scripts/seed.js && node --check scripts/create-owner.js"
   },
   "engines": {
     "node": ">=20.6.0"
   },
   "dependencies": {
+    "@fontsource/noto-sans-arabic": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "framer-motion": "^15.0.3",
     "next": "^15.5.31",
+    "pdfkit": "^0.21.0",
     "pg": "8.13.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -33,9 +32,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3",
-    "xlsx": "^0.18.5"
+    "typescript": "^5.9.3"
   }
 }

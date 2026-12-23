@@ -1,4 +1,4 @@
-import { AppError, id, text, optText, optDate, ownerOnly, need, one, log, hashPassword, verifyPassword, pageParams } from './services.js';
+import { AppError, id, money, text, optText, optDate, ownerOnly, need, one, log, hashPassword, verifyPassword, pageParams } from './services.js';
 
 // ------------------------------------------------------------
 // Users / Staff Management (OWNER only)
@@ -104,6 +104,7 @@ export async function changeOwnPassword(c, userId, b, username) {
 const ALLOWED_SETTINGS = new Set([
   'app_name',
   'currency',
+  'free_print_unit_price',
   'receipt_footer',
   'owner_contact_name',
   'owner_contact_phone',
@@ -121,6 +122,7 @@ const CONTACT_KEYS = [
 function validateSettingValue(k, raw) {
   const val = optText(String(raw ?? ''), 200) ?? '';
   if (!val) return '';
+  if (k === 'free_print_unit_price') return money(val);
   if (k === 'owner_contact_phone' || k === 'owner_contact_whatsapp') {
     need(/^[0-9+\-\s()]{5,30}$/.test(val), 'INVALID_PHONE', 422);
   }

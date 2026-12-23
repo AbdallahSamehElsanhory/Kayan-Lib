@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { api, clearSession, getStoredUser, getToken, setSession, type AuthUser } from '@/lib/api';
+import { api, clearSession, getStoredUser, setSession, type AuthUser } from '@/lib/api';
 import { getStoredLang, setStoredLang, translate, type Lang } from '@/lib/i18n';
 
 interface ToastItem {
@@ -35,14 +35,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setLangState(initial);
     setStoredLang(initial);
 
-    const token = getToken();
     const cached = getStoredUser();
-    if (token) {
-      if (cached) setUser(cached);
+    if (cached) {
+      setUser(cached);
       api<AuthUser>('auth/me', { lang: initial })
         .then(res => {
           setUser(res.data);
-          setSession(token, res.data);
+          setSession('', res.data);
         })
         .catch(() => {
           clearSession();
@@ -69,7 +68,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback((silent = false) => {
-    if (!silent && getToken()) {
+    if (!silent) {
       api('auth/logout', { method: 'POST' }).catch(() => {});
     }
     clearSession();

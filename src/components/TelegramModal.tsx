@@ -41,8 +41,8 @@ export function TelegramPreviewModal({
     if (!data) return;
     setSending(true);
     try {
-      await api('telegram/send', {
-        body: { teacherId, reportType, message: data.message, at: data.at },
+      await api('telegram/send-document', {
+        body: { teacherId, reportType },
       });
       toast(t('savedOk'), 'success');
       onClose();

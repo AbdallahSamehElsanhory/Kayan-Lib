@@ -1,0 +1,7 @@
+{
+  // The application and every migration use PostgreSQL syntax. Associate SQL
+  // files with PostgreSQL's language service instead of the MSSQL/T-SQL parser.
+  "files.associations": {
+    "*.sql": "pgsql"
+  }
+}

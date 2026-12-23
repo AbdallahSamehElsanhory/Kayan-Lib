@@ -26,6 +26,11 @@ export const money = v => {
   return s;
 };
 
+const optionalMoney = value => {
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) return null;
+  return money(value);
+};
+
 export const toPiasters = v => {
   const s = money(v);
   const [whole, frac = ''] = s.split('.');
@@ -194,10 +199,19 @@ export async function getTeacherDetail(db, teacherId, user) {
     throw new AppError('FORBIDDEN', 403);
   }
   const t = await one(db,
-    `SELECT t.id, t.name, t.phone_number, t.whatsapp_number, t.email, t.notes, t.is_active,
+        `SELECT t.id, t.name, t.phone_number, t.whatsapp_number, t.email, t.notes, t.is_active,
             t.created_at, t.updated_at,
             v.order_debt, v.cash_balance, v.pending_commission, v.confirmed_commission,
-            v.unallocated_payments, v.credited_commission, v.recovery_due
+          v.unallocated_payments, v.credited_commission, v.recovery_due,
+          NOT EXISTS (SELECT 1 FROM teacher_orders x WHERE x.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM student_orders x WHERE x.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM student_order_items x WHERE x.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM teacher_commissions x WHERE x.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM teacher_books x WHERE x.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM books x WHERE x.owner_teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM teacher_accounts a JOIN account_transactions x ON x.account_id=a.id WHERE a.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM users x WHERE x.teacher_id=t.id)
+          AND NOT EXISTS (SELECT 1 FROM logs x WHERE x.teacher_id=t.id) AS can_delete
      FROM teachers t
      JOIN v_teacher_summary v ON v.teacher_id = t.id
      WHERE t.id = $1`,
@@ -216,8 +230,15 @@ export async function getTeacherDetail(db, teacherId, user) {
   )).rows;
   const commissions = (await db.query('SELECT * FROM v_commissions WHERE teacher_id = $1 ORDER BY id DESC LIMIT 50', [tid])).rows;
   const books = (await db.query(
-    `SELECT id, title, description, library_price, selling_price, teacher_commission, is_active
-     FROM books WHERE owner_teacher_id = $1 ORDER BY title`,
+    `SELECT b.id, b.title, b.description, b.library_price, b.selling_price, b.teacher_commission,
+            b.educational_stage, b.grade_year, b.booklet_kind, b.is_active,
+            tb.is_active AS teacher_book_active, tb.notes AS agreement_notes,
+            NOT EXISTS (SELECT 1 FROM teacher_order_items x WHERE x.book_id=b.id)
+            AND NOT EXISTS (SELECT 1 FROM student_order_items x WHERE x.book_id=b.id)
+            AND NOT EXISTS (SELECT 1 FROM teacher_commissions x WHERE x.student_order_item_id IN
+              (SELECT soi.id FROM student_order_items soi WHERE soi.book_id=b.id)) AS can_delete
+     FROM books b LEFT JOIN teacher_books tb ON tb.book_id=b.id AND tb.teacher_id=$1
+     WHERE b.owner_teacher_id = $1 ORDER BY b.title`,
     [tid]
   )).rows;
   const recoveries = (await db.query('SELECT * FROM v_recoveries WHERE teacher_id = $1 AND due > 0 ORDER BY id', [tid])).rows;
@@ -227,11 +248,13 @@ export async function getTeacherDetail(db, teacherId, user) {
 
 export const createTeacher = async (c, b, user, role) => {
   staffOrOwner(role);
+  const phone = optText(b.phone ?? b.phoneNumber, 40);
+  const whatsapp = optText(b.whatsapp ?? b.whatsappNumber, 40) || phone;
   const t = await one(c,
     `INSERT INTO teachers(name, phone_number, whatsapp_number, email, notes)
      VALUES($1, $2, $3, $4, $5)
      RETURNING id, name, phone_number, whatsapp_number, email, notes, is_active, created_at, updated_at`,
-    [text(b.name), optText(b.phone ?? b.phoneNumber, 40), optText(b.whatsapp ?? b.whatsappNumber, 40), optText(b.email, 120), optText(b.notes, 1000)]
+    [text(b.name), phone, whatsapp, optText(b.email, 120), optText(b.notes, 1000)]
   );
   await c.query('INSERT INTO teacher_accounts(teacher_id) VALUES($1) ON CONFLICT DO NOTHING', [t.id]);
   await log(c, user, 'TEACHER_CREATED', 'teacher', t.id, t.id, { name: t.name }, `إضافة المدرس: ${t.name}`);
@@ -245,7 +268,8 @@ export const updateTeacher = async (c, teacherId, b, user, role) => {
   if (!existing) throw new AppError('TEACHER_NOT_FOUND', 404);
   const name = b.name !== undefined ? text(b.name) : existing.name;
   const phone = (b.phone !== undefined || b.phoneNumber !== undefined) ? optText(b.phone ?? b.phoneNumber, 40) : existing.phone_number;
-  const whatsapp = (b.whatsapp !== undefined || b.whatsappNumber !== undefined) ? optText(b.whatsapp ?? b.whatsappNumber, 40) : existing.whatsapp_number;
+  const requestedWhatsapp = (b.whatsapp !== undefined || b.whatsappNumber !== undefined) ? optText(b.whatsapp ?? b.whatsappNumber, 40) : existing.whatsapp_number;
+  const whatsapp = requestedWhatsapp || phone;
   const email = b.email !== undefined ? optText(b.email, 120) : existing.email;
   const notes = b.notes !== undefined ? optText(b.notes, 1000) : existing.notes;
   const updated = await one(c,
@@ -267,6 +291,29 @@ export const setTeacherActive = async (c, teacherId, active, user, role) => {
     active ? `إعادة تفعيل المدرس: ${t.name}` : `تعطيل المدرس: ${t.name}`);
   return t;
 };
+
+export async function deleteTeacher(c, teacherId, user, role) {
+  ownerOnly(role);
+  const tid = id(teacherId);
+  const teacher = await one(c, 'SELECT id, name FROM teachers WHERE id=$1 FOR UPDATE', [tid]);
+  if (!teacher) throw new AppError('TEACHER_NOT_FOUND', 404);
+  const dependencies = await one(c,
+    `SELECT
+       EXISTS (SELECT 1 FROM teacher_orders WHERE teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM student_orders WHERE teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM student_order_items WHERE teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM teacher_commissions WHERE teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM teacher_books WHERE teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM books WHERE owner_teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM teacher_accounts a JOIN account_transactions x ON x.account_id=a.id WHERE a.teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM users WHERE teacher_id=$1) OR
+       EXISTS (SELECT 1 FROM logs WHERE teacher_id=$1) AS has_history`, [tid]
+  );
+  need(!dependencies.has_history, 'TEACHER_HAS_HISTORY', 409);
+  await c.query('DELETE FROM teacher_accounts WHERE teacher_id=$1', [tid]);
+  await c.query('DELETE FROM teachers WHERE id=$1', [tid]);
+  return { id: tid, deleted: true };
+}
 
 // ------------------------------------------------------------
 // Books (Strictly owned by a registered teacher, fixed prices at creation)
@@ -301,7 +348,8 @@ export async function listBooks(db, query, user) {
   const rows = (await db.query(
     `SELECT b.id, b.title, b.description,
             b.owner_teacher_id, t.name AS owner_teacher_name,
-            b.selling_price, b.library_price, ${commSelect}
+            b.selling_price, b.library_price, b.educational_stage, b.grade_year, b.booklet_kind,
+            b.external_portrait_price, b.external_landscape_price, b.subject_name, ${commSelect}
             b.is_active, b.created_at, b.updated_at
      FROM books b
      LEFT JOIN teachers t ON t.id = b.owner_teacher_id
@@ -317,7 +365,8 @@ export async function getBook(db, bookId, user) {
   const bid = id(bookId);
   const b = await one(db,
     `SELECT b.id, b.title, b.description, b.owner_teacher_id, t.name AS owner_teacher_name,
-            b.selling_price, b.library_price, b.teacher_commission, b.is_active, b.created_at, b.updated_at
+            b.selling_price, b.library_price, b.teacher_commission, b.educational_stage, b.grade_year, b.booklet_kind,
+            b.external_portrait_price, b.external_landscape_price, b.subject_name, b.is_active, b.created_at, b.updated_at
      FROM books b LEFT JOIN teachers t ON t.id = b.owner_teacher_id
      WHERE b.id = $1`,
     [bid]
@@ -358,6 +407,38 @@ function resolveBookPricing(b) {
 
 export const createBook = async (c, b, user, role) => {
   staffOrOwner(role);
+  const requestedKind = String(b.bookletKind ?? b.booklet_kind ?? (b.ownerTeacherId ?? b.teacherId ? 'TEACHER_BOOKLET' : 'EXTERNAL')).toUpperCase();
+  need(['EXTERNAL', 'TEACHER_BOOKLET'].includes(requestedKind), 'INVALID_BOOKLET_KIND', 422);
+
+  if (requestedKind === 'EXTERNAL') {
+    const title = text(b.title, 'TITLE_REQUIRED', 200);
+    const stage = b.educationalStage ?? b.educational_stage ?? null;
+    const grade = b.gradeYear ?? b.grade_year ?? null;
+    need(stage === null || ['PRIMARY','PREPARATORY','SECONDARY'].includes(String(stage).toUpperCase()), 'INVALID_EDUCATIONAL_STAGE', 422);
+    need(grade === null || ['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].includes(String(grade).toUpperCase()), 'INVALID_GRADE_YEAR', 422);
+    if (stage && grade) {
+      const normalizedStage = String(stage).toUpperCase();
+      const normalizedGrade = String(grade).toUpperCase();
+      need(normalizedStage === 'PRIMARY' || ['FIRST','SECOND','THIRD'].includes(normalizedGrade), 'INVALID_STAGE_GRADE_COMBINATION', 422);
+    }
+    const portraitPrice = b.portraitPrice === undefined && b.externalPortraitPrice === undefined
+      ? null : optionalMoney(b.portraitPrice ?? b.externalPortraitPrice);
+    const landscapePrice = b.landscapePrice === undefined && b.externalLandscapePrice === undefined
+      ? null : optionalMoney(b.landscapePrice ?? b.externalLandscapePrice);
+    const created = await one(c,
+      `INSERT INTO books(title, description, educational_stage, grade_year, booklet_kind,
+                         external_portrait_price, external_landscape_price, subject_name)
+       VALUES($1,$2,$3,$4,'EXTERNAL',$5,$6,$7)
+       RETURNING id, title, description, educational_stage, grade_year, booklet_kind,
+                 external_portrait_price, external_landscape_price, subject_name, is_active, created_at, updated_at`,
+      [title, optText(b.description, 1000), stage ? String(stage).toUpperCase() : null,
+        grade ? String(grade).toUpperCase() : null, portraitPrice, landscapePrice, optText(b.subjectName ?? b.subject_name, 120)]
+    );
+    await log(c, user, 'EXTERNAL_BOOK_CREATED', 'book', created.id, null,
+      { title, portraitPrice, landscapePrice }, `إضافة كتاب خارجي: ${title}`);
+    return created;
+  }
+
   const hasTeacher = await one(c, 'SELECT 1 FROM teachers WHERE is_active LIMIT 1');
   need(!!hasTeacher, 'NO_TEACHERS_EXIST', 422);
 
@@ -365,13 +446,26 @@ export const createBook = async (c, b, user, role) => {
   const ownerTeacherId = id(b.ownerTeacherId ?? b.teacherId);
   need(await one(c, 'SELECT 1 FROM teachers WHERE id=$1 AND is_active', [ownerTeacherId]), 'TEACHER_UNAVAILABLE', 422);
 
+  const stage = b.educationalStage ?? b.educational_stage ?? null;
+  const grade = b.gradeYear ?? b.grade_year ?? null;
+  need(stage === null || ['PRIMARY','PREPARATORY','SECONDARY'].includes(String(stage).toUpperCase()), 'INVALID_EDUCATIONAL_STAGE', 422);
+  need(grade === null || ['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].includes(String(grade).toUpperCase()), 'INVALID_GRADE_YEAR', 422);
+  if (stage && grade) {
+    const normalizedStage = String(stage).toUpperCase();
+    const normalizedGrade = String(grade).toUpperCase();
+    need(normalizedStage === 'PRIMARY' || ['FIRST','SECOND','THIRD'].includes(normalizedGrade), 'INVALID_STAGE_GRADE_COMBINATION', 422);
+  }
+  const normalizedStage = stage ? String(stage).toUpperCase() : null;
+  const normalizedGrade = grade ? String(grade).toUpperCase() : null;
+  const bookletKind = 'TEACHER_BOOKLET';
+
   const pricing = resolveBookPricing(b);
 
   const r = await one(c,
-    `INSERT INTO books(title, description, owner_teacher_id, selling_price, library_price, teacher_commission)
-     VALUES($1, $2, $3, $4, $5, $6)
+    `INSERT INTO books(title, description, owner_teacher_id, selling_price, library_price, teacher_commission, educational_stage, grade_year, booklet_kind)
+     VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id, title, description, owner_teacher_id, selling_price, library_price, teacher_commission, is_active, created_at, updated_at`,
-    [title, optText(b.description, 1000), ownerTeacherId, pricing.sellingPrice, pricing.libraryPrice, pricing.teacherCommission]
+    [title, optText(b.description, 1000), ownerTeacherId, pricing.sellingPrice, pricing.libraryPrice, pricing.teacherCommission, normalizedStage, normalizedGrade, bookletKind]
   );
 
   await c.query(
@@ -388,7 +482,7 @@ export const createBook = async (c, b, user, role) => {
 
   await log(c, user, 'BOOK_CREATED', 'book', r.id, ownerTeacherId,
     { title, sellingPrice: pricing.sellingPrice, libraryPrice: pricing.libraryPrice },
-    `إضافة كتاب: ${r.title}`);
+    `إضافة مذكرة مدرس: ${r.title}`);
   return r;
 };
 
@@ -397,6 +491,36 @@ export const updateBook = async (c, bookId, b, user, role) => {
   const bid = id(bookId);
   const existing = await one(c, 'SELECT * FROM books WHERE id=$1 FOR UPDATE', [bid]);
   if (!existing) throw new AppError('BOOK_NOT_FOUND', 404);
+
+  if (existing.booklet_kind === 'EXTERNAL') {
+    const title = b.title !== undefined ? text(b.title, 'TITLE_REQUIRED', 200) : existing.title;
+    const description = b.description !== undefined ? optText(b.description, 1000) : existing.description;
+    const stageInput = b.educationalStage ?? b.educational_stage;
+    const gradeInput = b.gradeYear ?? b.grade_year;
+    const stage = stageInput === undefined ? existing.educational_stage : optText(stageInput, 30)?.toUpperCase() ?? null;
+    const grade = gradeInput === undefined ? existing.grade_year : optText(gradeInput, 30)?.toUpperCase() ?? null;
+    need(stage === null || ['PRIMARY','PREPARATORY','SECONDARY'].includes(stage), 'INVALID_EDUCATIONAL_STAGE', 422);
+    need(grade === null || ['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].includes(grade), 'INVALID_GRADE_YEAR', 422);
+    if (stage && grade) need(stage === 'PRIMARY' || ['FIRST','SECOND','THIRD'].includes(grade), 'INVALID_STAGE_GRADE_COMBINATION', 422);
+    const portraitInput = b.portraitPrice ?? b.externalPortraitPrice;
+    const landscapeInput = b.landscapePrice ?? b.externalLandscapePrice;
+    const portraitPrice = portraitInput === undefined ? existing.external_portrait_price : optionalMoney(portraitInput);
+    const landscapePrice = landscapeInput === undefined ? existing.external_landscape_price : optionalMoney(landscapeInput);
+    const subject = b.subjectName !== undefined || b.subject_name !== undefined
+      ? optText(b.subjectName ?? b.subject_name, 120) : existing.subject_name;
+    const updated = await one(c,
+      `UPDATE books SET title=$2, description=$3, educational_stage=$4, grade_year=$5,
+        external_portrait_price=$6, external_landscape_price=$7, subject_name=$8, updated_at=now()
+       WHERE id=$1
+       RETURNING id, title, description, owner_teacher_id, selling_price, library_price,
+         educational_stage, grade_year, booklet_kind, external_portrait_price, external_landscape_price,
+         subject_name, is_active, created_at, updated_at`,
+      [bid, title, description, stage, grade, portraitPrice, landscapePrice, subject]
+    );
+    await log(c, user, 'EXTERNAL_BOOK_UPDATED', 'book', bid, null,
+      { title, portraitPrice, landscapePrice, subject }, `تعديل بيانات الكتاب الخارجي: ${title}`);
+    return updated;
+  }
 
   const title = b.title !== undefined ? text(b.title, 'TITLE_REQUIRED', 200) : existing.title;
   const description = b.description !== undefined ? optText(b.description, 1000) : existing.description;
@@ -440,7 +564,7 @@ export const updateBook = async (c, bookId, b, user, role) => {
   if (role !== 'OWNER') delete updated.teacher_commission;
   await log(c, user, hasPricing ? 'BOOK_PRICING_UPDATED' : 'BOOK_UPDATED', 'book', bid, existing.owner_teacher_id,
     { title, sellingPrice: pricing.sellingPrice, libraryPrice: pricing.libraryPrice },
-    `تعديل بيانات الكتاب: ${title}`);
+    `تعديل بيانات المذكرة: ${title}`);
   return updated;
 };
 
@@ -471,7 +595,7 @@ export const updateBookPricing = async (c, bookId, b, user, role) => {
   }
   await log(c, user, 'BOOK_PRICING_UPDATED', 'book', bid, existing.owner_teacher_id,
     { oldSelling: existing.selling_price, newSelling: pricing.sellingPrice, oldLibrary: existing.library_price, newLibrary: pricing.libraryPrice },
-    `تحديث تسعير الكتاب للطلبات الجديدة: ${existing.title}`);
+    `تحديث تسعير ${existing.booklet_kind === 'EXTERNAL' ? 'الكتاب الخارجي' : 'المذكرة'} للطلبات الجديدة: ${existing.title}`);
   return updated;
 };
 
@@ -494,12 +618,122 @@ export const assignBookOwner = async (c, bookId, b, user, role) => {
 export const setBookActive = async (c, bookId, active, user, role) => {
   staffOrOwner(role);
   const bid = id(bookId);
-  const r = await one(c, 'UPDATE books SET is_active=$2, updated_at=now() WHERE id=$1 RETURNING id, title, is_active, owner_teacher_id', [bid, !!active]);
+  const r = await one(c, 'UPDATE books SET is_active=$2, updated_at=now() WHERE id=$1 RETURNING id, title, is_active, owner_teacher_id, booklet_kind', [bid, !!active]);
   if (!r) throw new AppError('BOOK_NOT_FOUND', 404);
   await log(c, user, active ? 'BOOK_REACTIVATED' : 'BOOK_DEACTIVATED', 'book', bid, r.owner_teacher_id, { is_active: !!active },
-    active ? `إعادة تفعيل الكتاب: ${r.title}` : `تعطيل الكتاب: ${r.title}`);
+    active
+      ? `إعادة تفعيل ${r.booklet_kind === 'TEACHER_BOOKLET' ? 'المذكرة' : 'الكتاب الخارجي'}: ${r.title}`
+      : `تعطيل ${r.booklet_kind === 'TEACHER_BOOKLET' ? 'المذكرة' : 'الكتاب الخارجي'}: ${r.title}`);
   return r;
 };
+
+// ------------------------------------------------------------
+// Teacher Booklets (Agreements between a teacher and their booklets)
+// ------------------------------------------------------------
+export async function listTeacherBooks(db, teacherId) {
+  const tid = id(teacherId);
+  return (await db.query(
+    `SELECT tb.*, b.title AS book_title, b.educational_stage, b.grade_year, b.subject_name
+     FROM teacher_books tb JOIN books b ON b.id=tb.book_id
+     WHERE tb.teacher_id=$1 ORDER BY b.title, tb.id`,
+    [tid]
+  )).rows;
+}
+
+export async function upsertTeacherBook(c, teacherId, b, user) {
+  const tid = id(teacherId);
+  need(await one(c, 'SELECT 1 FROM teachers WHERE id=$1 AND is_active', [tid]), 'TEACHER_UNAVAILABLE', 422);
+  const stage = String(b.educationalStage ?? b.educational_stage ?? '').toUpperCase();
+  const grade = String(b.gradeYear ?? b.grade_year ?? '').toUpperCase();
+  const subjectProvided = b.subjectName !== undefined || b.subject_name !== undefined;
+  const subject = subjectProvided ? optText(b.subjectName ?? b.subject_name, 120) : null;
+  need(['PRIMARY', 'PREPARATORY', 'SECONDARY'].includes(stage), 'INVALID_EDUCATIONAL_STAGE');
+  need(['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH'].includes(grade), 'INVALID_GRADE_YEAR');
+  need(stage === 'PRIMARY' || ['FIRST', 'SECOND', 'THIRD'].includes(grade), 'INVALID_STAGE_GRADE_COMBINATION');
+  const lib = money(b.libraryPrice ?? b.library_price);
+  const sell = money(b.sellingPrice ?? b.studentSellPrice ?? b.student_sell_price);
+  const comm = b.teacherCommission !== undefined || b.teacher_commission_per_copy !== undefined
+    ? money(b.teacherCommission ?? b.teacher_commission_per_copy)
+    : fromPiasters(toPiasters(sell) - toPiasters(lib));
+  need(toPiasters(comm) >= 0 && toPiasters(sell) === toPiasters(lib) + toPiasters(comm), 'INVALID_COMMISSION_CALCULATION', 422);
+  let bid;
+  const requestedBookId = b.bookId ?? b.book_id;
+  if (requestedBookId === undefined || requestedBookId === null || requestedBookId === '') {
+    const created = await one(c,
+      `INSERT INTO books(title, description, owner_teacher_id, selling_price, library_price, teacher_commission, educational_stage, grade_year, subject_name, booklet_kind)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'TEACHER_BOOKLET') RETURNING id`,
+      [text(b.title, 'TITLE_REQUIRED', 200), optText(b.notes ?? b.description, 1000), tid, sell, lib, comm, stage, grade, subject]
+    );
+    bid = created.id;
+  } else {
+    bid = id(requestedBookId);
+    const book = await one(c, 'SELECT * FROM books WHERE id=$1 FOR UPDATE', [bid]);
+    need(book, 'BOOK_UNAVAILABLE', 422);
+    need(String(book.owner_teacher_id) === String(tid), 'BOOK_NOT_OWNED_BY_TEACHER', 422);
+    await c.query(
+      `UPDATE books SET title=$2, description=$3, selling_price=$4, library_price=$5, teacher_commission=$6,
+        educational_stage=$7, grade_year=$8, subject_name=$9, booklet_kind='TEACHER_BOOKLET', is_active=true, updated_at=now() WHERE id=$1`,
+      [bid, b.title === undefined ? book.title : text(b.title, 'TITLE_REQUIRED', 200),
+        b.notes === undefined && b.description === undefined ? book.description : optText(b.notes ?? b.description, 1000),
+        sell, lib, comm, stage, grade, subjectProvided ? subject : book.subject_name]
+    );
+  }
+  const row = await one(c,
+    `INSERT INTO teacher_books(teacher_id, book_id, library_price, student_sell_price, teacher_commission_per_copy, notes, is_active)
+     VALUES($1,$2,$3,$4,$5,$6,true)
+     ON CONFLICT (teacher_id, book_id) DO UPDATE SET
+       library_price=EXCLUDED.library_price,
+       student_sell_price=EXCLUDED.student_sell_price,
+       teacher_commission_per_copy=EXCLUDED.teacher_commission_per_copy,
+       notes=EXCLUDED.notes,
+       is_active=true,
+       updated_at=now()
+     RETURNING *`,
+    [tid, bid, lib, sell, comm, optText(b.notes, 1000)]
+  );
+  await c.query(`UPDATE books SET owner_teacher_id=$2, library_price=$3, selling_price=$4, teacher_commission=$5,
+    booklet_kind='TEACHER_BOOKLET', is_active=true, updated_at=now() WHERE id=$1`, [bid, tid, lib, sell, comm]);
+  await log(c, user, 'TEACHER_BOOK_UPDATED', 'teacher_book', row.id, tid, { bookId: bid, libraryPrice: lib, sellingPrice: sell, commission: comm }, `تحديث بيانات مذكرة المدرس`);
+  return row;
+}
+
+export async function deleteTeacherBook(c, teacherId, bookId, user) {
+  const tid = id(teacherId);
+  const bid = id(bookId);
+  const row = await one(c,
+    `UPDATE teacher_books SET is_active=false, updated_at=now()
+     WHERE teacher_id=$1 AND book_id=$2 AND is_active=true RETURNING *`,
+    [tid, bid]
+  );
+  if (!row) throw new AppError('TEACHER_BOOK_NOT_FOUND', 404);
+  await c.query('UPDATE books SET is_active=false, updated_at=now() WHERE id=$1 AND owner_teacher_id=$2', [bid, tid]);
+  await log(c, user, 'TEACHER_BOOK_REMOVED', 'teacher_book', row.id, tid, { bookId: bid }, `إلغاء ارتباط المذكرة بالمدرس`);
+  return { id: row.id, teacherId: tid, bookId: bid, isActive: false };
+}
+
+export async function deleteTeacherBooklet(c, teacherId, bookId, user, role) {
+  ownerOnly(role);
+  const tid = id(teacherId);
+  const bid = id(bookId);
+  const book = await one(c,
+    'SELECT id, title, owner_teacher_id, booklet_kind FROM books WHERE id=$1 FOR UPDATE', [bid]
+  );
+  if (!book || String(book.owner_teacher_id) !== tid || book.booklet_kind !== 'TEACHER_BOOKLET') {
+    throw new AppError('TEACHER_BOOK_NOT_FOUND', 404);
+  }
+  const dependencies = await one(c,
+    `SELECT
+       EXISTS (SELECT 1 FROM teacher_order_items WHERE book_id=$1) OR
+       EXISTS (SELECT 1 FROM student_order_items WHERE book_id=$1) OR
+       EXISTS (SELECT 1 FROM teacher_commissions c JOIN student_order_items i ON i.id=c.student_order_item_id WHERE i.book_id=$1) AS has_history`,
+    [bid]
+  );
+  need(!dependencies.has_history, 'BOOKLET_HAS_HISTORY', 409);
+  await c.query('DELETE FROM teacher_books WHERE teacher_id=$1 AND book_id=$2', [tid, bid]);
+  await c.query('DELETE FROM books WHERE id=$1', [bid]);
+  await log(c, user, 'TEACHER_BOOK_DELETED', 'book', bid, tid, { title: book.title }, `حذف مذكرة غير مستخدمة: ${book.title}`);
+  return { id: bid, teacherId: tid, deleted: true };
+}
 
 // ------------------------------------------------------------
 // Teacher Orders & Debt (Enforces Book Ownership & Stored Library Price)
@@ -572,14 +806,18 @@ export async function createTeacherOrder(c, b, user, role, authTeacherId = null)
   need(await one(c, 'SELECT 1 FROM teachers WHERE id=$1 AND is_active FOR SHARE', [teacher]), 'TEACHER_UNAVAILABLE');
   need(Array.isArray(b.items) && b.items.length > 0, 'ITEMS_REQUIRED');
   const orderDate = optDate(b.orderDate ?? b.date);
+  const dueDate = optDate(b.dueDate);
+  const paidInput = b.paidAmount === undefined || b.paidAmount === null || b.paidAmount === '' ? '0.00' : positive(b.paidAmount);
   const o = await one(c,
-    `INSERT INTO teacher_orders(teacher_id, status, notes, created_by, created_at)
-     VALUES($1, 'RECORDED', $2, $3, coalesce($4::date, now())) RETURNING id`,
-    [teacher, optText(b.notes, 1000), user, orderDate]
+    `INSERT INTO teacher_orders(teacher_id, status, notes, created_by, created_at, due_date, paid_amount, delivery_status, payment_status)
+    VALUES($1, 'RECORDED', $2, $3, coalesce($4::date, now()), $5::date, 0, 'REGISTERED', 'UNPAID') RETURNING id`,
+      [teacher, optText(b.notes, 1000), user, orderDate, dueDate]
   );
 
   for (const i of b.items) {
     const q = qty(i.quantity);
+    const delivered = Number(i.deliveredQuantity ?? i.delivered_quantity ?? 0);
+    need(Number.isSafeInteger(delivered) && delivered >= 0 && delivered <= q, 'INVALID_DELIVERED_QUANTITY', 422);
     const bookId = id(i.bookId);
     const book = await one(c, 'SELECT id, owner_teacher_id, library_price, is_active FROM books WHERE id=$1', [bookId]);
     need(book && book.is_active, 'BOOK_UNAVAILABLE', 422);
@@ -589,15 +827,107 @@ export async function createTeacherOrder(c, b, user, role, authTeacherId = null)
     need(book.library_price !== null && book.library_price !== undefined, 'BOOK_PRICING_MISSING', 422);
     // Server always derives unit_price from stored book.library_price
     await c.query(
-      'INSERT INTO teacher_order_items(teacher_order_id, book_id, quantity, unit_price, item_notes) VALUES($1, $2, $3, $4, $5)',
-      [o.id, bookId, q, book.library_price, optText(i.notes, 300)]
+      'INSERT INTO teacher_order_items(teacher_order_id, book_id, quantity, unit_price, item_notes, educational_stage, grade_year, booklet_name, delivered_quantity) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+      [o.id, bookId, q, book.library_price, optText(i.notes, 300), i.educationalStage ? String(i.educationalStage).toUpperCase() : null, i.gradeYear ? String(i.gradeYear).toUpperCase() : null, i.bookletName ?? null, delivered]
     );
   }
 
-  await c.query(`UPDATE teacher_orders SET order_number='TO-'||id WHERE id=$1`, [o.id]);
+  const fulfillment = await one(c,
+    'SELECT coalesce(sum(quantity),0) AS ordered, coalesce(sum(delivered_quantity),0) AS delivered FROM teacher_order_items WHERE teacher_order_id=$1',
+    [o.id]
+  );
+  const deliveredCount = Number(fulfillment.delivered);
+  const orderedCount = Number(fulfillment.ordered);
+  const deliveryStatus = deliveredCount >= orderedCount ? 'DELIVERED' : deliveredCount > 0 ? 'PARTIAL' : 'REGISTERED';
+  await c.query('UPDATE teacher_orders SET delivery_status=$2 WHERE id=$1', [o.id, deliveryStatus]);
+
+  await c.query(`UPDATE teacher_orders SET order_number='TO-'||id, invoice_number='TO-'||LPAD(id::text, 8, '0') WHERE id=$1`, [o.id]);
   const d = await one(c, 'SELECT * FROM v_teacher_order_debt WHERE order_id=$1', [o.id]);
-  await log(c, user, 'TEACHER_ORDER_CREATED', 'teacher_order', o.id, teacher, { total: d.total, orderDate }, `إنشاء طلب مدرس TO-${o.id} بقيمة ${d.total}`);
-  return d;
+  const totalP = toPiasters(d.total);
+  const paidP = toPiasters(paidInput);
+  need(paidP <= totalP, 'OVERPAYMENT', 409);
+
+  if (paidP > 0) {
+    await c.query('INSERT INTO teacher_accounts(teacher_id) VALUES($1) ON CONFLICT DO NOTHING', [teacher]);
+    const payment = await one(c,
+      `INSERT INTO account_transactions(account_id, transaction_type, amount, balance_effect, occurred_at, payment_method, notes, created_by)
+       SELECT id, 'TEACHER_PAYMENT', $2, 0, coalesce($3::date, now()), 'CASH', 'دفعة أولية لطلب مدرس', $4
+       FROM teacher_accounts WHERE teacher_id=$1 RETURNING id`,
+      [teacher, paidInput, orderDate, user]
+    );
+    await c.query(
+      'INSERT INTO teacher_order_payments(teacher_order_id, account_transaction_id, amount, notes) VALUES($1,$2,$3,$4)',
+      [o.id, payment.id, paidInput, 'دفعة أولية عند تسجيل طلب المدرس']
+    );
+  }
+
+  const paidStatus = paidP === 0 ? 'UNPAID' : paidP === totalP ? 'PAID' : 'PARTIAL';
+  await c.query(
+    'UPDATE teacher_orders SET paid_amount=$2, payment_status=$3, updated_at=now() WHERE id=$1',
+    [o.id, fromPiasters(paidP), paidStatus]
+  );
+  await log(c, user, 'TEACHER_ORDER_CREATED', 'teacher_order', o.id, teacher,
+    { total: d.total, paidAmount: fromPiasters(paidP), remaining: fromPiasters(totalP-paidP), orderDate, dueDate, deliveryStatus },
+    `إنشاء طلب مدرس TO-${o.id} بقيمة ${d.total}`);
+  const result = await one(c, 'SELECT * FROM v_teacher_orders WHERE order_id=$1', [o.id]);
+  if (!result) throw new AppError('ORDER_NOT_FOUND', 404);
+  return { ...result, paid: fromPiasters(paidP), outstanding: fromPiasters(totalP-paidP), invoiceNumber: result.invoice_number };
+}
+
+export async function recordTeacherOrderPayment(c, orderId, b, user, role) {
+  staffOrOwner(role);
+  const oid = id(orderId);
+  const order = await one(c, 'SELECT * FROM teacher_orders WHERE id=$1 FOR UPDATE', [oid]);
+  if (!order) throw new AppError('ORDER_NOT_FOUND', 404);
+  need(order.status !== 'CANCELLED', 'ORDER_CANCELLED', 409);
+  const amount = positive(b.amount);
+  const debt = await one(c, 'SELECT total, paid, outstanding FROM v_teacher_order_debt WHERE order_id=$1', [oid]);
+  need(debt && toPiasters(amount) <= toPiasters(debt.outstanding), 'PAYMENT_EXCEEDS_REMAINING', 409);
+  const method = paymentMethod(b.method ?? b.paymentMethod) ?? 'CASH';
+  await c.query('INSERT INTO teacher_accounts(teacher_id) VALUES($1) ON CONFLICT DO NOTHING', [order.teacher_id]);
+  const tx = await one(c,
+    `INSERT INTO account_transactions(account_id, transaction_type, amount, balance_effect, occurred_at, payment_method, reference_number, notes, created_by)
+     SELECT id, 'TEACHER_PAYMENT', $2, 0, coalesce($3::date, now()), $4, $5, $6, $7
+     FROM teacher_accounts WHERE teacher_id=$1 RETURNING id, amount, occurred_at`,
+    [order.teacher_id, amount, optDate(b.date), method, optText(b.reference, 100), optText(b.notes, 500) ?? `سداد طلب مدرس TO-${oid}`, user]
+  );
+  await c.query('INSERT INTO teacher_order_payments(teacher_order_id, account_transaction_id, amount, notes) VALUES($1,$2,$3,$4)',
+    [oid, tx.id, amount, optText(b.notes, 500)]);
+  const paidP = toPiasters(debt.paid) + toPiasters(amount);
+  const status = paidP >= toPiasters(debt.total) ? 'PAID' : 'PARTIAL';
+  await c.query('UPDATE teacher_orders SET paid_amount=$2, payment_status=$3, updated_at=now() WHERE id=$1', [oid, fromPiasters(paidP), status]);
+  await log(c, user, 'TEACHER_ORDER_PAYMENT', 'teacher_order', oid, order.teacher_id, { amount, transactionId: tx.id, method }, `سداد طلب المدرس TO-${oid} بقيمة ${amount}`);
+  return { orderId: oid, transactionId: tx.id, amount, paymentStatus: status };
+}
+
+export async function deliverTeacherOrder(c, orderId, b, user, role) {
+  staffOrOwner(role);
+  const oid = id(orderId);
+  const order = await one(c, 'SELECT * FROM teacher_orders WHERE id=$1 FOR UPDATE', [oid]);
+  if (!order) throw new AppError('ORDER_NOT_FOUND', 404);
+  need(order.status !== 'CANCELLED', 'ORDER_CANCELLED', 409);
+  const rows = Array.isArray(b.items) && b.items.length
+    ? b.items.map(item => ({ itemId: id(item.itemId ?? item.id), quantity: qty(item.quantity) }))
+    : (await c.query('SELECT id, quantity-delivered_quantity AS remaining FROM teacher_order_items WHERE teacher_order_id=$1 AND quantity>delivered_quantity ORDER BY id FOR UPDATE', [oid])).rows
+      .map(item => ({ itemId: item.id, quantity: Number(item.remaining) }));
+  need(rows.length > 0, 'NOTHING_TO_DELIVER', 409);
+  need(new Set(rows.map(item => item.itemId)).size === rows.length, 'DUPLICATE_ORDER_ITEM');
+  const delivered = [];
+  for (const item of rows) {
+    const updated = await one(c,
+      `UPDATE teacher_order_items SET delivered_quantity=delivered_quantity+$3
+       WHERE id=$1 AND teacher_order_id=$2 AND delivered_quantity+$3<=quantity
+       RETURNING id, delivered_quantity, quantity`, [item.itemId, oid, item.quantity]
+    );
+    need(updated, 'DELIVERY_EXCEEDS_REMAINING', 409);
+    delivered.push(updated);
+  }
+  const state = await one(c, 'SELECT coalesce(sum(quantity),0) AS ordered, coalesce(sum(delivered_quantity),0) AS delivered FROM teacher_order_items WHERE teacher_order_id=$1', [oid]);
+  const deliveryStatus = Number(state.delivered) >= Number(state.ordered) ? 'DELIVERED' : Number(state.delivered) > 0 ? 'PARTIAL' : 'REGISTERED';
+  await c.query('UPDATE teacher_orders SET delivery_status=$2, fulfillment_notes=coalesce($3,fulfillment_notes), updated_at=now() WHERE id=$1',
+    [oid, deliveryStatus, optText(b.notes, 500)]);
+  await log(c, user, 'TEACHER_ORDER_DELIVERY', 'teacher_order', oid, order.teacher_id, { items: delivered, deliveryStatus }, `تحديث استلام طلب المدرس TO-${oid}`);
+  return { orderId: oid, deliveryStatus, items: delivered };
 }
 
 // ------------------------------------------------------------

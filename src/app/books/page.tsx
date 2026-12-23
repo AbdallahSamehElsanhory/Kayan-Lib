@@ -5,248 +5,197 @@ import { api, fmtMoney } from '@/lib/api';
 import { useApp } from '@/components/AppContext';
 import { AppShell } from '@/components/AppShell';
 import { DataTable } from '@/components/Table';
-import { Card, LoadingState, Modal, StatusBadge, btnDanger, btnPrimary, btnSecondary, btnSuccess, inputCls } from '@/components/UI';
+import { Card, LoadingState, Modal, btnPrimary, btnSecondary, inputCls } from '@/components/UI';
+
+type ExternalBook = {
+  id: string | number;
+  title: string;
+  description?: string | null;
+  educational_stage?: string | null;
+  grade_year?: string | null;
+  subject_name?: string | null;
+  booklet_kind: string;
+  external_portrait_price?: string | number | null;
+  external_landscape_price?: string | number | null;
+  is_active: boolean;
+};
+
+const stages = ['PRIMARY', 'PREPARATORY', 'SECONDARY'];
+const grades = ['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH', 'SIXTH'];
+const emptyForm = {
+  title: '', description: '', educationalStage: '', gradeYear: '', subjectName: '',
+  portraitPrice: '', landscapePrice: '',
+};
 
 export default function BooksPage() {
   const { user, t, toast } = useApp();
-  const [books, setBooks] = useState<any[]>([]);
-  const [teachers, setTeachers] = useState<any[]>([]);
+  const [books, setBooks] = useState<ExternalBook[]>([]);
   const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<ExternalBook | null>(null);
+  const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
 
-  // Modal
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<any>(null);
-  const [title, setTitle] = useState('');
-  const [ownerTeacherId, setOwnerTeacherId] = useState('');
-  const [libraryPrice, setLibraryPrice] = useState('0.00');
-  const [sellingPrice, setSellingPrice] = useState('0.00');
-  const [commission, setCommission] = useState('0.00');
-  const [description, setDescription] = useState('');
-  const [err, setErr] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [idemKey, setIdemKey] = useState('');
-
-  const isOwner = user?.role === 'OWNER';
-  const isTeacher = user?.role === 'TEACHER';
-
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
-    const qs = new URLSearchParams({ pageSize: '200' });
-    if (search.trim()) qs.set('search', search.trim());
-    Promise.all([api<any[]>(`books?${qs}`), api<any[]>('teachers?pageSize=200')])
-      .then(([bRes, tRes]) => {
-        setBooks(bRes.data || []);
-        setTeachers(tRes.data || []);
-      })
-      .catch((e: any) => toast(e.message, 'error'))
-      .finally(() => setLoading(false));
-  }, [user, search, toast]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const activeTeachers = teachers.filter(tr => tr.is_active);
-
-  const openModal = (b: any = null) => {
-    if (!b && !activeTeachers.length) {
-      toast(t('needTeacherFirst'), 'error');
-      return;
+    try {
+      const result = await api<ExternalBook[]>('books?pageSize=200');
+      setBooks((result.data || []).filter(book => book.booklet_kind === 'EXTERNAL'));
+    } catch (error: any) {
+      toast(error.message, 'error');
+    } finally {
+      setLoading(false);
     }
-    setEditing(b);
-    setTitle(b?.title || '');
-    setOwnerTeacherId(b?.owner_teacher_id ? String(b.owner_teacher_id) : '');
-    const lib = b?.library_price ?? '0.00';
-    const sell = b?.selling_price ?? '0.00';
-    const comm = b?.teacher_commission ?? Math.max(0, Number(sell) - Number(lib)).toFixed(2);
-    setLibraryPrice(String(lib));
-    setSellingPrice(String(sell));
-    setCommission(String(comm));
-    setDescription(b?.description || '');
-    setErr('');
-    setIdemKey(crypto.randomUUID());
+  }, [user, toast]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const startCreate = () => {
+    setEditing(null);
+    setForm({ ...emptyForm });
     setOpen(true);
   };
 
-  const onLibChange = (v: string) => {
-    setLibraryPrice(v);
-    setIdemKey(crypto.randomUUID());
-    const lib = Number(v);
-    const sell = Number(sellingPrice);
-    if (Number.isFinite(lib) && Number.isFinite(sell)) {
-      setCommission(Math.max(0, sell - lib).toFixed(2));
-    }
+  const startEdit = (book: ExternalBook) => {
+    setEditing(book);
+    setForm({
+      title: book.title || '',
+      description: book.description || '',
+      educationalStage: book.educational_stage || '',
+      gradeYear: book.grade_year || '',
+      subjectName: book.subject_name || '',
+      portraitPrice: book.external_portrait_price == null ? '' : String(book.external_portrait_price),
+      landscapePrice: book.external_landscape_price == null ? '' : String(book.external_landscape_price),
+    });
+    setOpen(true);
   };
 
-  const onSellChange = (v: string) => {
-    setSellingPrice(v);
-    setIdemKey(crypto.randomUUID());
-    const lib = Number(libraryPrice);
-    const sell = Number(v);
-    if (Number.isFinite(lib) && Number.isFinite(sell)) {
-      setCommission(Math.max(0, sell - lib).toFixed(2));
-    }
-  };
-
-  const onCommChange = (v: string) => {
-    setCommission(v);
-    setIdemKey(crypto.randomUUID());
-    const lib = Number(libraryPrice);
-    const c = Number(v);
-    if (Number.isFinite(lib) && Number.isFinite(c) && c >= 0) {
-      setSellingPrice((lib + c).toFixed(2));
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr('');
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
     setBusy(true);
     try {
-      const showPricing = !editing || isOwner;
-      const body: Record<string, any> = { title, description };
-      if (!editing) body.ownerTeacherId = ownerTeacherId;
-      if (showPricing) {
-        body.libraryPrice = libraryPrice;
-        body.sellingPrice = sellingPrice;
-        body.teacherCommission = commission;
-      }
-      if (editing) await api(`books/${editing.id}`, { method: 'PATCH', body });
-      else await api('books', { body, key: idemKey });
+      const body = {
+        ...form,
+        educationalStage: form.educationalStage || null,
+        gradeYear: form.gradeYear || null,
+        subjectName: form.subjectName || null,
+        portraitPrice: form.portraitPrice || null,
+        landscapePrice: form.landscapePrice || null,
+        bookletKind: 'EXTERNAL',
+      };
+      await api(editing ? `books/${editing.id}` : 'books', {
+        method: editing ? 'PATCH' : 'POST',
+        body,
+      });
       setOpen(false);
       toast(t('savedOk'), 'success');
-      load();
-    } catch (e: any) {
-      setErr(e.message);
+      await load();
+    } catch (error: any) {
+      toast(error.message, 'error');
     } finally {
       setBusy(false);
     }
   };
 
-  const toggleActive = async (b: any) => {
+  const toggleActive = async (book: ExternalBook) => {
     try {
-      await api(`books/${b.id}/${b.is_active ? 'deactivate' : 'reactivate'}`, { method: 'POST' });
+      await api(`books/${book.id}/${book.is_active ? 'deactivate' : 'reactivate'}`, { body: {} });
       toast(t('updatedOk'), 'success');
-      load();
-    } catch (e: any) {
-      toast(e.message, 'error');
+      await load();
+    } catch (error: any) {
+      toast(error.message, 'error');
     }
   };
 
-  const showPricing = !editing || isOwner;
+  const visibleBooks = books.filter(book => `${book.title} ${book.subject_name || ''}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const stageGradeLabel = (book: ExternalBook) => [book.educational_stage && t(`stage_${book.educational_stage}`), book.grade_year && t(`grade_${book.grade_year}`)].filter(Boolean).join(' / ') || '—';
 
   return (
     <AppShell onRefresh={load}>
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <input
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t('searchBookPh')}
-            className={`${inputCls} !w-64`}
-          />
-          {!isTeacher ? (
-            <button type="button" onClick={() => openModal()} className={btnPrimary}>
-              <i className="fa-solid fa-plus" aria-hidden="true" />
-              <span>{t('btnAddBook')}</span>
-            </button>
-          ) : null}
+          <div>
+            <h1 className="text-[20px] font-bold text-[var(--text-main)] m-0">{t('navExternalBooks') || 'الكتب الخارجية'}</h1>
+            <p className="text-[13px] text-[var(--text-secondary)] mt-1 mb-0">{t('externalPriceHelp')}</p>
+          </div>
+          <button type="button" onClick={startCreate} className={btnPrimary}>
+            <i className="fa-solid fa-plus" aria-hidden="true" />
+            <span>{t('addExternalBook')}</span>
+          </button>
         </div>
-
-        {loading ? (
-          <LoadingState />
-        ) : (
+        <div className="mb-4">
+          <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('searchPlaceholder')} className={`${inputCls} !max-w-sm`} />
+        </div>
+        {loading ? <LoadingState /> : (
           <DataTable
             columns={[
-              t('bookTitle'),
-              t('ownerTeacher'),
-              { label: t('libraryPrice'), num: true },
-              { label: t('sellingPrice'), num: true },
-              ...(isOwner ? [{ label: t('teacherCommission'), num: true }] : []),
-              t('status'),
-              '',
+              t('bookTitle'), t('educationStage'), t('subjectName'),
+              { label: t('externalPortraitPrice'), num: true },
+              { label: t('externalLandscapePrice'), num: true },
+              t('status'), '',
             ]}
-            rows={books.map(b => [
-              <strong key={`t-${b.id}`}>{b.title}</strong>,
-              b.owner_teacher_name || '—',
-              b.library_price !== null ? fmtMoney(b.library_price, t('currency')) : '—',
-              b.selling_price !== null ? fmtMoney(b.selling_price, t('currency')) : '—',
-              ...(isOwner ? [b.teacher_commission != null ? fmtMoney(b.teacher_commission, t('currency')) : '—'] : []),
-              <StatusBadge key={`s-${b.id}`} code={b.is_active ? 'PAID' : 'CANCELLED'} label={b.is_active ? t('active') : t('inactive')} />,
-              isTeacher ? '' : (
-                <div key={`a-${b.id}`} className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => openModal(b)} className={`${btnSecondary} !py-1 !px-2.5 !text-[12px]`}>
-                    {t('edit')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleActive(b)}
-                    className={`${b.is_active ? btnDanger : btnSuccess} !py-1 !px-2.5 !text-[12px]`}
-                  >
-                    {b.is_active ? t('deactivate') : t('activate')}
-                  </button>
-                </div>
-              ),
+            rows={visibleBooks.map(book => [
+              <div key={`title-${book.id}`}>
+                <strong>{book.title}</strong>
+                <div className="text-[12px] text-[var(--text-secondary)]">{stageGradeLabel(book)}</div>
+              </div>,
+              stageGradeLabel(book),
+              book.subject_name || '—',
+              book.external_portrait_price == null ? t('priceNotConfigured') : fmtMoney(book.external_portrait_price, t('currency')),
+              book.external_landscape_price == null ? t('priceNotConfigured') : fmtMoney(book.external_landscape_price, t('currency')),
+              book.is_active ? t('active') : t('inactive'),
+              <div key={`actions-${book.id}`} className="flex gap-2">
+                <button type="button" onClick={() => startEdit(book)} className={`${btnSecondary} !py-1 !px-2.5 !text-[12px]`}>{t('edit')}</button>
+                <button type="button" onClick={() => toggleActive(book)} className={`${btnSecondary} !py-1 !px-2.5 !text-[12px]`}>
+                  {book.is_active ? t('deactivate') : t('reactivate')}
+                </button>
+              </div>,
             ])}
           />
         )}
       </Card>
 
-      <Modal open={open} title={editing ? `${t('editBook')}: ${editing.title}` : t('addBook')} onClose={() => setOpen(false)} wide>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          {showPricing ? (
-            <div className="px-3.5 py-2 rounded-[8px] bg-[var(--status-warning-bg)] text-[var(--status-warning)] text-[12.5px]">
-              {t('pricingNotice')}
-            </div>
-          ) : null}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <Modal open={open} title={editing ? t('editExternalBook') : t('addExternalBook')} onClose={() => setOpen(false)} wide>
+        <form onSubmit={save} className="flex flex-col gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-[13px] font-medium">{t('bookTitle')}</label>
-              <input type="text" required value={title} onChange={e => { setTitle(e.target.value); setIdemKey(crypto.randomUUID()); }} className={inputCls} />
+              <label className="text-[13px] font-medium">{t('bookTitle')} *</label>
+              <input required value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} className={inputCls} />
             </div>
-
-            {!editing ? (
-              <div className="flex flex-col gap-1">
-                <label className="text-[13px] font-medium">{t('ownerTeacher')}</label>
-                <select required value={ownerTeacherId} onChange={e => { setOwnerTeacherId(e.target.value); setIdemKey(crypto.randomUUID()); }} className={inputCls}>
-                  <option value="">{t('chooseTeacher')}</option>
-                  {activeTeachers.map(tr => (
-                    <option key={tr.id} value={tr.id}>{tr.name}</option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {showPricing ? (
-              <>
-                <div className="flex flex-col gap-1">
-                  <label className="text-[13px] font-medium">{t('libraryPrice')}</label>
-                  <input type="text" required value={libraryPrice} onChange={e => onLibChange(e.target.value)} className={inputCls} />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="text-[13px] font-medium">{t('sellingPrice')}</label>
-                  <input type="text" required value={sellingPrice} onChange={e => onSellChange(e.target.value)} className={inputCls} />
-                </div>
-                <div className="flex flex-col gap-1 sm:col-span-2">
-                  <label className="text-[13px] font-medium">{t('teacherCommission')}</label>
-                  <input type="text" required value={commission} onChange={e => onCommChange(e.target.value)} className={inputCls} />
-                  <span className="text-[12px] text-[var(--text-muted)]">{t('commissionHint')}</span>
-                </div>
-              </>
-            ) : null}
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{t('subjectName')}</label>
+              <input value={form.subjectName} onChange={event => setForm({ ...form, subjectName: event.target.value })} className={inputCls} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{t('educationStage')}</label>
+              <select value={form.educationalStage} onChange={event => setForm({ ...form, educationalStage: event.target.value })} className={inputCls}>
+                <option value="">—</option>
+                {stages.map(stage => <option key={stage} value={stage}>{t(`stage_${stage}`)}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{t('gradeYear')}</label>
+              <select value={form.gradeYear} onChange={event => setForm({ ...form, gradeYear: event.target.value })} className={inputCls}>
+                <option value="">—</option>
+                {grades.filter(grade => form.educationalStage === 'PRIMARY' || !['FOURTH','FIFTH','SIXTH'].includes(grade)).map(grade => <option key={grade} value={grade}>{t(`grade_${grade}`)}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{t('externalPortraitPrice')}</label>
+              <input type="number" min="0" step="0.01" value={form.portraitPrice} onChange={event => setForm({ ...form, portraitPrice: event.target.value })} className={inputCls} placeholder={t('priceNotConfigured')} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{t('externalLandscapePrice')}</label>
+              <input type="number" min="0" step="0.01" value={form.landscapePrice} onChange={event => setForm({ ...form, landscapePrice: event.target.value })} className={inputCls} placeholder={t('priceNotConfigured')} />
+            </div>
+            <div className="md:col-span-2 flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{t('notes')}</label>
+              <textarea rows={2} value={form.description} onChange={event => setForm({ ...form, description: event.target.value })} className={inputCls} />
+            </div>
           </div>
-
-          <div className="flex flex-col gap-1">
-            <label className="text-[13px] font-medium">{t('notes')}</label>
-            <textarea rows={2} value={description} onChange={e => { setDescription(e.target.value); setIdemKey(crypto.randomUUID()); }} className={inputCls} />
-          </div>
-
-          {err ? <div className="px-3 py-2 rounded-[8px] text-[13px] bg-[var(--status-error-bg)] text-[var(--status-error)]">{err}</div> : null}
-
+          <p className="text-[12px] text-[var(--text-secondary)] m-0">{t('externalPriceHelp')}</p>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setOpen(false)} className={btnSecondary}>{t('cancelAction')}</button>
             <button type="submit" disabled={busy} className={btnPrimary}>{t('save')}</button>

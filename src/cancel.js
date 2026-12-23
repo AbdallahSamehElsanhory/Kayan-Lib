@@ -27,7 +27,20 @@ export async function cancelStudentOrder(c, b, user, role) {
      ORDER BY i.id`,
     [x.id, o.id]
   );
-  need(done.rowCount, 'NOTHING_TO_CANCEL');
+  const freeDone = await c.query(
+    `INSERT INTO student_free_print_cancellations(cancellation_id, free_printing_item_id, quantity)
+     SELECT $1, fp.id, fp.quantity - d.n
+     FROM student_order_free_printing fp
+     CROSS JOIN LATERAL (
+       SELECT coalesce((SELECT sum(quantity) FROM student_free_print_deliveries WHERE student_order_free_printing_id=fp.id), 0)
+            + coalesce((SELECT sum(quantity) FROM student_free_print_cancellations WHERE free_printing_item_id=fp.id), 0) AS n
+     ) d
+     WHERE fp.student_order_id=$2 AND fp.quantity > d.n
+     ORDER BY fp.id
+     ON CONFLICT (cancellation_id, free_printing_item_id) DO NOTHING`,
+    [x.id, o.id]
+  );
+  need(done.rowCount + freeDone.rowCount > 0, 'NOTHING_TO_CANCEL');
   await log(c, user, 'STUDENT_ORDER_CANCELLED', 'student_order', o.id, o.teacher_id,
     { reason, cancellationId: x.id }, `إلغاء النسخ غير المسلّمة من طلب الطالب SO-${o.id}`);
   return one(c, 'SELECT * FROM v_student_orders WHERE id=$1', [o.id]);

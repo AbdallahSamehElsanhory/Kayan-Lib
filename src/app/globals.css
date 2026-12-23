@@ -73,6 +73,35 @@ html[lang="en"] body {
   font-family: 'National Park', system-ui, -apple-system, sans-serif;
 }
 
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at center, rgba(230, 240, 233, 0.56), transparent 66%),
+    transparent;
+}
+
+.home-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: -18px;
+  content: '';
+  background-image:
+    linear-gradient(rgba(32, 43, 40, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(32, 43, 40, 0.075) 1px, transparent 1px);
+  background-size: 34px 34px;
+  opacity: 0.72;
+  filter: blur(1.6px);
+  mask-image: radial-gradient(ellipse at center, #000 18%, transparent 76%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 18%, transparent 76%);
+  pointer-events: none;
+}
+
+.home-hero__logo {
+  filter: drop-shadow(0 16px 30px rgba(32, 43, 40, 0.09));
+}
+
 /* Premium Bento Card & Tile Primitives */
 .bento-card {
   background: var(--bg-card);

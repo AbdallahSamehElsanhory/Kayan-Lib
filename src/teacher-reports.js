@@ -156,11 +156,11 @@ export function formatTeacherInventoryMessage(dto) {
     `الأستاذ: ${dto.teacherName}`,
     `تاريخ التقرير: ${dto.generatedAt}`,
     '',
-    `الكتب المسجلة (${dto.summary.booksCount}):`,
+    `المذكرات المسجلة (${dto.summary.booksCount}):`,
   ];
 
   if (!dto.books.length) {
-    lines.push('لا توجد كتب مسجلة حالياً.');
+    lines.push('لا توجد مذكرات مسجلة حالياً.');
   } else {
     for (const b of dto.books.slice(0, 25)) {
       lines.push(
@@ -170,7 +170,7 @@ export function formatTeacherInventoryMessage(dto) {
       );
     }
     if (dto.books.length > 25) {
-      lines.push(`و${dto.books.length - 25} كتب أخرى ضمن الإجمالي.`);
+      lines.push(`و${dto.books.length - 25} مذكرات أخرى ضمن الإجمالي.`);
     }
   }
 

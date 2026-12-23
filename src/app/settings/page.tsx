@@ -15,6 +15,7 @@ export default function SettingsPage() {
   // General
   const [appName, setAppName] = useState('مكتبة كيان');
   const [currency, setCurrency] = useState('EGP');
+  const [freePrintUnitPrice, setFreePrintUnitPrice] = useState('');
 
   // Contact Admin (Library Owner)
   const [cName, setCName] = useState('');
@@ -38,6 +39,7 @@ export default function SettingsPage() {
         const s = sRes.data || {};
         setAppName(s.app_name || 'مكتبة كيان');
         setCurrency(s.currency || 'EGP');
+        setFreePrintUnitPrice(s.free_print_unit_price || '');
         setCName(s.owner_contact_name || '');
         setCPhone(s.owner_contact_phone || '');
         setCWa(s.owner_contact_whatsapp || '');
@@ -58,7 +60,7 @@ export default function SettingsPage() {
   const saveGeneral = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api('settings', { method: 'PATCH', body: { app_name: appName, currency } });
+      await api('settings', { method: 'PATCH', body: { app_name: appName, currency, free_print_unit_price: freePrintUnitPrice } });
       toast(t('savedOk'), 'success');
     } catch (err: any) {
       toast(err.message, 'error');
@@ -125,6 +127,19 @@ export default function SettingsPage() {
                 <div className="flex flex-col gap-1">
                   <label className="text-[13px] font-medium">{t('currency')}</label>
                   <input type="text" value={currency} onChange={e => setCurrency(e.target.value)} className={inputCls} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-[13px] font-medium">{t('freePrintPrice')}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={freePrintUnitPrice}
+                    onChange={e => setFreePrintUnitPrice(e.target.value)}
+                    className={inputCls}
+                    placeholder={t('priceNotConfigured')}
+                  />
+                  <span className="text-[12px] text-[var(--text-secondary)]">{t('freePrintPriceHelp')}</span>
                 </div>
               </div>
               <div>

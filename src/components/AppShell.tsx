@@ -21,38 +21,14 @@ interface NavItem {
 
 export const NAV_GROUPS: { groupKey: string; items: NavItem[] }[] = [
   {
-    groupKey: 'grpGeneral',
-    items: [{ href: '/', labelKey: 'navDashboard', subKey: 'subDashboard', icon: 'fa-solid fa-table-cells-large' }],
-  },
-  {
-    groupKey: 'grpBasic',
+    groupKey: 'grpMain',
     items: [
-      { href: '/teachers', labelKey: 'navTeachers', subKey: 'subTeachers', icon: 'fa-solid fa-chalkboard-user', hideForTeacher: true },
-      { href: '/books', labelKey: 'navBooks', subKey: 'subBooks', icon: 'fa-solid fa-book' },
-    ],
-  },
-  {
-    groupKey: 'grpTeacherAcc',
-    items: [
-      { href: '/teacher-orders', labelKey: 'navTeacherOrders', subKey: 'subTeacherOrders', icon: 'fa-solid fa-boxes-stacked' },
-      { href: '/teacher-payments', labelKey: 'navTeacherPayments', subKey: 'subTeacherPayments', icon: 'fa-solid fa-money-check-dollar' },
-      { href: '/cash-account', labelKey: 'navCashAccount', subKey: 'subCashAccount', icon: 'fa-solid fa-wallet' },
-    ],
-  },
-  {
-    groupKey: 'grpStudents',
-    items: [
-      { href: '/student-orders', labelKey: 'navStudentOrders', subKey: 'subStudentOrders', icon: 'fa-solid fa-receipt', hideForTeacher: true },
-      { href: '/commissions', labelKey: 'navCommissions', subKey: 'subCommissions', icon: 'fa-solid fa-percent' },
-    ],
-  },
-  {
-    groupKey: 'grpAdmin',
-    items: [
-      { href: '/reports', labelKey: 'navReports', subKey: 'subReports', icon: 'fa-solid fa-chart-column', hideForTeacher: true },
-      { href: '/audit-logs', labelKey: 'navAuditLogs', subKey: 'subAuditLogs', icon: 'fa-solid fa-clock-rotate-left', owner: true },
-      { href: '/users', labelKey: 'navUsers', subKey: 'subUsers', icon: 'fa-solid fa-users-gear', owner: true },
-      { href: '/settings', labelKey: 'navSettings', subKey: 'subSettings', icon: 'fa-solid fa-gear', owner: true },
+      { href: '/', labelKey: 'navHome', subKey: 'subHome', icon: 'fa-solid fa-house' },
+      { href: '/teachers', labelKey: 'navTeachers', subKey: 'subTeachers', icon: 'fa-solid fa-chalkboard-user' },
+      { href: '/books', labelKey: 'navExternalBooks', subKey: 'subExternalBooks', icon: 'fa-solid fa-book-open' },
+      { href: '/free-printing', labelKey: 'navFreePrinting', subKey: 'subFreePrinting', icon: 'fa-solid fa-print' },
+      { href: '/student-orders', labelKey: 'navStudentOrders', subKey: 'subStudentOrders', icon: 'fa-solid fa-receipt' },
+      { href: '/settings', labelKey: 'navSettings', subKey: 'subSettings', icon: 'fa-solid fa-gear' },
     ],
   },
 ];
@@ -190,16 +166,10 @@ export function AppShell({
           <Link href="/" className="flex items-center gap-3 no-underline">
             <div className="w-9 h-9 rounded-[10px] bg-[var(--primary)] text-white flex items-center justify-center shrink-0 overflow-hidden">
               <img
-                src="/images/library-logo.png"
+                src="/assets/brand/icon-512.png"
                 alt={t('appName')}
-                className="w-full h-full object-cover"
-                onError={e => {
-                  e.currentTarget.style.display = 'none';
-                  const sib = e.currentTarget.nextElementSibling as HTMLElement | null;
-                  if (sib) sib.style.display = 'inline-flex';
-                }}
+                className="w-full h-full object-contain"
               />
-              <i className="fa-solid fa-book-open text-sm hidden" aria-hidden="true" />
             </div>
             <div>
               <div className="text-[14.5px] font-bold text-[var(--text-main)] leading-tight">{t('appName')}</div>

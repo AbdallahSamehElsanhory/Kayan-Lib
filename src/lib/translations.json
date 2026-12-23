@@ -291,8 +291,8 @@
   },
   {
     "key": "subBooks",
-    "ar": "الكتب المملوكة للمدرسين وأسعارها",
-    "en": "Teacher-owned books and pricing",
+    "ar": "مذكرات المدرسين وأسعارها",
+    "en": "Teacher booklet catalog and pricing",
     "page": "Books",
     "context": "Page subtitle",
     "type": "Subtitle",
@@ -481,8 +481,8 @@
   },
   {
     "key": "searchPlaceholder",
-    "ar": "ابحث عن مدرس، كتاب، أو طلب...",
-    "en": "Search teacher, book, or order...",
+    "ar": "ابحث عن مدرس أو كتاب خارجي أو مذكرة أو طلب...",
+    "en": "Search teachers, external books, booklets, or orders...",
     "page": "Topbar",
     "context": "Global search input",
     "type": "Placeholder",
@@ -1261,8 +1261,8 @@
   },
   {
     "key": "tabOrders",
-    "ar": "الطلبات",
-    "en": "Orders",
+    "ar": "طلبات المدرس",
+    "en": "Teacher Orders",
     "page": "Teacher Details",
     "context": "Tab title",
     "type": "Tab",
@@ -1281,8 +1281,8 @@
   },
   {
     "key": "tabAccount",
-    "ar": "الرصيد والحساب النقدي",
-    "en": "Cash Account",
+    "ar": "حساب المدرس",
+    "en": "Teacher Account",
     "page": "Teacher Details",
     "context": "Tab title",
     "type": "Tab",
@@ -1301,11 +1301,71 @@
   },
   {
     "key": "tabBooks",
-    "ar": "الكتب المملوكة",
-    "en": "Owned Books",
+    "ar": "مذكرات المدرس",
+    "en": "Teacher Booklets",
     "page": "Teacher Details",
     "context": "Tab title",
     "type": "Tab",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherReports",
+    "ar": "تقارير المدرس",
+    "en": "Teacher Reports",
+    "page": "Teacher Details",
+    "context": "Secondary navigation item",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "earnedCommission",
+    "ar": "العمولة المكتسبة",
+    "en": "Earned commission",
+    "page": "Teacher Details",
+    "context": "Commission summary column",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "transferredCommission",
+    "ar": "المحول للحساب",
+    "en": "Transferred to account",
+    "page": "Teacher Details",
+    "context": "Commission summary column",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "pendingCommissionTotal",
+    "ar": "المعلق للتحويل",
+    "en": "Pending transfer",
+    "page": "Teacher Details",
+    "context": "Commission summary column",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "commissionSalesDetails",
+    "ar": "تفاصيل عمولات المبيعات",
+    "en": "Commission sales details",
+    "page": "Teacher Details",
+    "context": "Commission details heading",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "creditAllPendingCommissions",
+    "ar": "تحويل جميع العمولات المؤكدة",
+    "en": "Credit all confirmed commissions",
+    "page": "Teacher Details",
+    "context": "Bulk commission action",
+    "type": "Button",
     "editable": true,
     "notes": ""
   },
@@ -2385,7 +2445,7 @@
     "en": "Other",
     "page": "Payment Methods",
     "context": "Payment method",
-    "type": "Option",
+          "type": "Option",
     "editable": true,
     "notes": ""
   },
@@ -2481,8 +2541,8 @@
   },
   {
     "key": "err_NO_TEACHERS_EXIST",
-    "ar": "لازم تضيف مدرس واحد على الأقل قبل ما تضيف كتاب.",
-    "en": "Register at least one active teacher before creating a book.",
+    "ar": "لازم تضيف مدرس واحد على الأقل قبل ما تضيف مذكرة.",
+    "en": "Register at least one active teacher before creating a teacher booklet.",
     "page": "Errors",
     "context": "Book validation error",
     "type": "Error",
@@ -2491,8 +2551,8 @@
   },
   {
     "key": "err_BOOK_NOT_OWNED_BY_TEACHER",
-    "ar": "ما ينفعش تطلب كتاب مش بتاع المدرس ده.",
-    "en": "A teacher can only order books they own.",
+    "ar": "ما ينفعش تطلب مذكرة مش بتاعة المدرس ده.",
+    "en": "A teacher can only order booklets they own.",
     "page": "Errors",
     "context": "Ownership error",
     "type": "Error",
@@ -2626,6 +2686,656 @@
     "page": "Errors",
     "context": "Contact validation error",
     "type": "Error",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "partialPayment",
+    "ar": "دفعة جزئية",
+    "en": "Partial Payment",
+    "page": "Student Orders",
+    "context": "Partial payment action and modal title",
+    "type": "Action",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "partialDelivery",
+    "ar": "تسليم جزئي",
+    "en": "Partial Delivery",
+    "page": "Student Orders",
+    "context": "Partial delivery action and modal title",
+    "type": "Action",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "book",
+    "ar": "الكتاب",
+    "en": "Book",
+    "page": "Common",
+    "context": "Generic book label",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navHome",
+    "ar": "الرئيسية",
+    "en": "Home",
+    "page": "Sidebar",
+    "context": "Primary navigation",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subHome",
+    "ar": "الصفحة الرئيسية والبحث السريع",
+    "en": "Main screen and quick search",
+    "page": "Sidebar",
+    "context": "Navigation subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navExternalBooks",
+    "ar": "الكتب الخارجية",
+    "en": "External Books",
+    "page": "Sidebar",
+    "context": "Primary navigation",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subExternalBooks",
+    "ar": "الكتب المطبوعة خارج المكتبة",
+    "en": "Externally printed commercial books",
+    "page": "Sidebar",
+    "context": "Navigation subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "navFreePrinting",
+    "ar": "الطباعة الحرة",
+    "en": "Free Printing",
+    "page": "Sidebar",
+    "context": "Primary navigation",
+    "type": "Navigation",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subFreePrinting",
+    "ar": "طلبات الطباعة غير المرتبطة بمذكرة",
+    "en": "Custom printing requests",
+    "page": "Sidebar",
+    "context": "Navigation subtitle",
+    "type": "Subtitle",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "globalSearchPlaceholder",
+    "ar": "ابحث برقم الطلب أو اسم الكتاب الخارجي أو المذكرة أو المدرس...",
+    "en": "Search by order number, external book, booklet, or teacher...",
+    "page": "Home",
+    "context": "Global search placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "studentOrderAction",
+    "ar": "طلب الطالب",
+    "en": "Student Order",
+    "page": "Home",
+    "context": "Main action button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherOrderAction",
+    "ar": "طلب المدرس",
+    "en": "Teacher Order",
+    "page": "Home",
+    "context": "Main action button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrintingAction",
+    "ar": "طباعة حرة",
+    "en": "Free Printing",
+    "page": "Home",
+    "context": "Main action button",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "underDevelopment",
+    "ar": "قيد التطوير",
+    "en": "Under Development",
+    "page": "Common",
+    "context": "Placeholder section status",
+    "type": "Status",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "addFreePrintItem",
+    "ar": "إضافة طباعة حرة",
+    "en": "Add free-print item",
+    "page": "Student Orders",
+    "context": "Add custom printing line",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrintingItems",
+    "ar": "بنود الطباعة الحرة",
+    "en": "Free-print items",
+    "page": "Student Orders",
+    "context": "Custom printing lines",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrintDescriptionPlaceholder",
+    "ar": "وصف الطباعة المطلوبة",
+    "en": "Describe the requested printing",
+    "page": "Student Orders",
+    "context": "Free-print description placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "unitPrice",
+    "ar": "سعر الوحدة",
+    "en": "Unit price",
+    "page": "Student Orders",
+    "context": "Free-print item price",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "description",
+    "ar": "الوصف",
+    "en": "Description",
+    "page": "Student Orders",
+    "context": "Free-print item description",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "delivered",
+    "ar": "تم التسليم",
+    "en": "Delivered",
+    "page": "Student Orders",
+    "context": "Delivered quantity",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrinting",
+    "ar": "طباعة حرة",
+    "en": "Free printing",
+    "page": "Student Orders",
+    "context": "Free-print item label",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "guardianPhone",
+    "ar": "رقم ولي الأمر *",
+    "en": "Guardian Phone *",
+    "page": "Student Orders",
+    "context": "Required guardian contact",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "studentPhoneRequired",
+    "ar": "رقم الطالب *",
+    "en": "Student Phone *",
+    "page": "Student Orders",
+    "context": "Required student contact",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "educationStage",
+    "ar": "المرحلة",
+    "en": "Stage",
+    "page": "Books",
+    "context": "Book education stage",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "gradeYear",
+    "ar": "الصف الدراسي",
+    "en": "Grade",
+    "page": "Books",
+    "context": "Book grade",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subjectName",
+    "ar": "المادة",
+    "en": "Subject",
+    "page": "Books",
+    "context": "Book subject metadata",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "portrait",
+    "ar": "طولي",
+    "en": "Portrait",
+    "page": "Student Orders",
+    "context": "External book orientation",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "landscape",
+    "ar": "عرضي",
+    "en": "Landscape",
+    "page": "Student Orders",
+    "context": "External book orientation",
+    "type": "Label",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "externalPortraitPrice",
+    "ar": "سعر طولي",
+    "en": "Portrait price",
+    "page": "Books",
+    "context": "Independent external book price",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "externalLandscapePrice",
+    "ar": "سعر عرضي",
+    "en": "Landscape price",
+    "page": "Books",
+    "context": "Independent external book price",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrintPrice",
+    "ar": "سعر الورقة للطباعة الحرة",
+    "en": "Free-print price per sheet",
+    "page": "Settings",
+    "context": "Independent free-print price",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrintPriceHelp",
+    "ar": "اتركه فارغًا حتى يتم تحديد السعر. لن يمكن تسجيل طلب طباعة حرة قبل ضبطه.",
+    "en": "Leave blank until a price is decided. Free-print orders cannot be created until it is configured.",
+    "page": "Settings",
+    "context": "Free-print price explanation",
+    "type": "Help",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "priceNotConfigured",
+    "ar": "غير محدد",
+    "en": "Not configured",
+    "page": "Common",
+    "context": "Unset price placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "selectOrientation",
+    "ar": "اختر اتجاه الطباعة",
+    "en": "Choose print orientation",
+    "page": "Student Orders",
+    "context": "Orientation select prompt",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "externalBooksSection",
+    "ar": "الكتب الخارجية",
+    "en": "External books",
+    "page": "Student Orders",
+    "context": "External book order section",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "educationalStage",
+    "ar": "المرحلة التعليمية",
+    "en": "Educational stage",
+    "page": "Student Orders",
+    "context": "Filter external books by educational stage",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseStage",
+    "ar": "— اختر المرحلة —",
+    "en": "— Select stage —",
+    "page": "Student Orders",
+    "context": "External book stage placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade",
+    "ar": "الصف",
+    "en": "Grade",
+    "page": "Student Orders",
+    "context": "External or teacher booklet grade filter",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseGrade",
+    "ar": "— اختر الصف —",
+    "en": "— Select grade —",
+    "page": "Student Orders",
+    "context": "Grade selector placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "subject",
+    "ar": "المادة",
+    "en": "Subject",
+    "page": "Student Orders",
+    "context": "External book subject filter",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseSubject",
+    "ar": "— اختر المادة —",
+    "en": "— Select subject —",
+    "page": "Student Orders",
+    "context": "External book subject placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherBookletsSection",
+    "ar": "مذكرات المدرسين",
+    "en": "Teacher booklets",
+    "page": "Student Orders",
+    "context": "Teacher booklet order section",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "bookPriceUnavailable",
+    "ar": "السعر غير محدد لهذا الاتجاه. يرجى ضبطه في صفحة الكتب الخارجية.",
+    "en": "No price is configured for this orientation. Set it in External Books.",
+    "page": "Student Orders",
+    "context": "Missing price message",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "freePrintPricingUnavailable",
+    "ar": "سعر الورقة للطباعة الحرة غير محدد في الإعدادات.",
+    "en": "The free-print sheet price is not configured in Settings.",
+    "page": "Student Orders",
+    "context": "Missing free-print price message",
+    "type": "Notice",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "stage_PRIMARY",
+    "ar": "ابتدائي",
+    "en": "Primary",
+    "page": "Books",
+    "context": "Education stage option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "stage_PREPARATORY",
+    "ar": "إعدادي",
+    "en": "Preparatory",
+    "page": "Books",
+    "context": "Education stage option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "stage_SECONDARY",
+    "ar": "ثانوي",
+    "en": "Secondary",
+    "page": "Books",
+    "context": "Education stage option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade_FIRST",
+    "ar": "الأول",
+    "en": "First",
+    "page": "Books",
+    "context": "Grade option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade_SECOND",
+    "ar": "الثاني",
+    "en": "Second",
+    "page": "Books",
+    "context": "Grade option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade_THIRD",
+    "ar": "الثالث",
+    "en": "Third",
+    "page": "Books",
+    "context": "Grade option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade_FOURTH",
+    "ar": "الرابع",
+    "en": "Fourth",
+    "page": "Books",
+    "context": "Grade option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade_FIFTH",
+    "ar": "الخامس",
+    "en": "Fifth",
+    "page": "Books",
+    "context": "Grade option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "grade_SIXTH",
+    "ar": "السادس",
+    "en": "Sixth",
+    "page": "Books",
+    "context": "Grade option",
+    "type": "Option",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "orientation",
+    "ar": "اتجاه الطباعة",
+    "en": "Print orientation",
+    "page": "Student Orders",
+    "context": "External book orientation selector",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "addExternalBook",
+    "ar": "إضافة كتاب خارجي",
+    "en": "Add external book",
+    "page": "Books / Student Orders",
+    "context": "External catalog and order actions",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "addTeacherBooklet",
+    "ar": "إضافة مذكرة مدرس",
+    "en": "Add teacher booklet",
+    "page": "Student Orders",
+    "context": "Add teacher booklet order line",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "editExternalBook",
+    "ar": "تعديل بيانات الكتاب الخارجي",
+    "en": "Edit external book",
+    "page": "Books",
+    "context": "External book editor title",
+    "type": "Heading",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "externalPriceHelp",
+    "ar": "سعرا الطولي والعرضي مستقلان. اترك أي سعر غير معروف فارغًا؛ لن يُستخدم سعر البيع القديم كبديل.",
+    "en": "Portrait and landscape prices are independent. Leave unknown prices blank; legacy selling prices are never used as fallback.",
+    "page": "Books",
+    "context": "External price management guidance",
+    "type": "Help",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "teacherBookletLabel",
+    "ar": "المذكرة",
+    "en": "Teacher booklet",
+    "page": "Teacher Details / Orders",
+    "context": "Teacher-owned booklet label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseTeacherBooklet",
+    "ar": "— اختر المذكرة —",
+    "en": "— Select teacher booklet —",
+    "page": "Teacher Orders",
+    "context": "Teacher booklet select placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "btnAddTeacherOrderBooklet",
+    "ar": "إضافة مذكرة",
+    "en": "Add booklet",
+    "page": "Teacher Orders",
+    "context": "Add a teacher-order booklet line",
+    "type": "Button",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "externalBookLabel",
+    "ar": "الكتاب الخارجي",
+    "en": "External book",
+    "page": "Student Orders",
+    "context": "External book field label",
+    "type": "Field",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseExternalBook",
+    "ar": "— اختر الكتاب الخارجي —",
+    "en": "— Select external book —",
+    "page": "Student Orders",
+    "context": "External book select placeholder",
+    "type": "Placeholder",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "studentOrderItem",
+    "ar": "الصنف",
+    "en": "Item",
+    "page": "Student Orders",
+    "context": "Mixed external-book and teacher-booklet detail column",
+    "type": "Table Header",
+    "editable": true,
+    "notes": ""
+  },
+  {
+    "key": "chooseStudentOrderItem",
+    "ar": "— اختر الصنف —",
+    "en": "— Select item —",
+    "page": "Student Orders",
+    "context": "Mixed external-book and teacher-booklet select placeholder",
+    "type": "Placeholder",
     "editable": true,
     "notes": ""
   }

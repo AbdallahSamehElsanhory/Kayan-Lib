@@ -52,6 +52,7 @@ paths:
   /teachers/{id}:
     get: { summary: Teacher profile, summary, orders, payments, transactions, commissions, pricing, logs, responses: { '200': { description: OK } } }
     patch: { summary: Update teacher profile, responses: { '200': { description: OK } } }
+    delete: { summary: Permanently delete a teacher only when no business, account, user, or audit history exists (OWNER), responses: { '200': { description: Deleted }, '409': { description: Related records prevent deletion } } }
   /teachers/{id}/deactivate:
     post: { summary: Deactivate teacher, responses: { '200': { description: OK } } }
   /teachers/{id}/reactivate:
@@ -61,6 +62,19 @@ paths:
     post: { summary: Create/update teacher-book pricing agreement, responses: { '201': { description: Saved } } }
   /teachers/{id}/books/{tbId}:
     delete: { summary: Deactivate teacher-book pricing agreement, responses: { '200': { description: OK } } }
+  /teachers/{id}/books/{bookId}/delete:
+    delete: { summary: Permanently delete an unused teacher booklet (OWNER), responses: { '200': { description: Deleted }, '409': { description: Related orders or commissions prevent deletion } } }
+  /teachers/{id}/account/transactions:
+    get: { summary: Read normalized account, teacher-order debt, payment-allocation, and reversal events; optional fromDate/toDate filters, responses: { '200': { description: OK } } }
+  /teachers/{id}/account/transactions/export:
+    get: { summary: Export the normalized teacher ledger as CSV, responses: { '200': { description: CSV file } } }
+  /teachers/{id}/account/transactions/pdf:
+    get: { summary: Generate the normalized teacher ledger PDF with period and balance-impact totals, responses: { '200': { description: PDF file } } }
+  /teachers/{id}/commission-summary:
+    get: { summary: Per-book earned, transferred, and pending commission totals with net commission details after reversals, responses: { '200': { description: OK } } }
+  /teachers/{id}/reports/{type}/{format}:
+    get: { summary: Generate or export a teacher report (financial, inventory, orders, commissions, or account; format pdf or export), responses: { '200': { description: PDF or CSV file } } }
+    post: { summary: Send a teacher report PDF to the configured owner Telegram chat (OWNER; format telegram), responses: { '200': { description: Sent } } }
   /teachers/{id}/account:
     get: { summary: Teacher separate cash account summary, responses: { '200': { description: OK } } }
   /books:

@@ -103,7 +103,7 @@ export default function CommissionsPage() {
           <DataTable
             columns={[
               ...(hideTeacherCol ? [] : [t('navTeachers')]),
-              t('navBooks'),
+              t('teacherBookletLabel'),
               { label: t('totalOutstandingComm'), num: true },
               '',
             ]}
@@ -180,7 +180,7 @@ export default function CommissionsPage() {
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <KpiCard title={t('navTeachers')} value={det.teacherName} tone="comm" />
-              <KpiCard title={t('navBooks')} value={det.bookTitle} tone="primary" />
+              <KpiCard title={t('teacherBookletLabel')} value={det.bookTitle} tone="primary" />
               <KpiCard title={t('totalOutstandingComm')} value={fmtMoney(det.totalEligible, t('currency'))} note={`${t('ordersCount')}: ${det.ordersCount}`} tone="cash" />
             </div>
             <DataTable
@@ -235,7 +235,7 @@ export default function CommissionsPage() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <KpiCard title={t('navTeachers')} value={confirmTarget.teacherName} tone="comm" />
-              <KpiCard title={t('navBooks')} value={confirmTarget.bookTitle} tone="primary" />
+              <KpiCard title={t('teacherBookletLabel')} value={confirmTarget.bookTitle} tone="primary" />
               <KpiCard title={t('totalOutstandingComm')} value={fmtMoney(confirmTarget.totalEligible, t('currency'))} tone="cash" />
               <KpiCard title={t('ordersCount')} value={String(confirmTarget.ordersCount)} tone="warn" />
             </div>

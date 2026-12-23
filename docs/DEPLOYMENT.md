@@ -24,12 +24,12 @@ pg_restore -d "postgres://USER:PASSWORD@localhost:5432/library_restored" backup_
 1. Take a full `pg_dump` backup first.
 2. Deploy the new application code.
 3. Run `npm run migrate` — it tracks applied versions in `schema_migrations`, automatically detects legacy manual migrations `001`–`006`, and applies only new migrations (e.g. `007_complete.sql`).
-4. Restart the Node.js process (`pm2 restart library` or `systemctl restart library`).
+4. Restart the Next.js application process (`pm2 restart library` or the equivalent systemd/container restart command). Do not start a separate API process.
 
 ## Security Notes
 - Passwords are hashed with `scrypt` and a per-user random salt, compared with `timingSafeEqual`.
-- Bearer session tokens are HMAC-SHA256 signed with 8-hour expiry and instant revocation via `users.token_version` (logout, deactivation, password reset).
 - All posted financial records and audit logs are protected by PostgreSQL `immutable()` triggers.
 - Every financial write runs inside a PostgreSQL transaction with row-level locking and `Idempotency-Key` deduplication.
 - Login is rate-limited in memory per IP (10 attempts per 15 minutes). Behind a reverse proxy, consider adding proxy-level rate limiting as well.
 - CSV exports include a UTF-8 BOM and neutralize Excel formula injection (`=`, `+`, `-`, `@`).
+- Browser sessions use an HttpOnly `kayan_session` cookie; bearer tokens remain accepted for API compatibility. Both are HMAC-SHA256 signed, expire after 8 hours, and are revoked via `users.token_version`.

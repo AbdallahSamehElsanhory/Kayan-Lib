@@ -5,6 +5,15 @@ import { AppProvider } from '@/components/AppContext';
 export const metadata: Metadata = {
   title: 'مكتبة كيان — نظام إدارة المكتبة والحسابات',
   description: 'Internal Library & Teacher Accounting System',
+  icons: {
+    icon: [
+      { url: '/assets/brand/favicon.svg', type: 'image/svg+xml' },
+      { url: '/assets/brand/favicon.ico', sizes: 'any' },
+      { url: '/assets/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/assets/brand/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/assets/brand/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

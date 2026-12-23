@@ -277,7 +277,7 @@ export async function runReport(db, name, query) {
           ['teacher_name', 'المدرس'],
           ['student_order_number', 'طلب الطالب'],
           ['student_name', 'الطالب'],
-          ['book_title', 'الكتاب'],
+          ['book_title', 'المذكرة'],
           ['quantity', 'الكمية'],
           ['commission_per_copy', 'العمولة/نسخة'],
           ['net', 'صافي العمولة'],
