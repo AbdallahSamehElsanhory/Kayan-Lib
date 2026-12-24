@@ -1,4 +1,4 @@
-import { AppError, id, positive, money, text, optText, optDate, qty, ownerOnly, staffOrOwner, paymentMethod, toPiasters, fromPiasters, need, one, log, pageParams } from './services.js';
+import { AppError, id, positive, money, text, optText, optDate, qty, ownerOnly, staffOrOwner, paymentMethod, toPiasters, fromPiasters, need, one, log, pageParams, paidAmountOrZero } from './services.js';
 
 const lockOrder = async (c, v) => {
   const row = await one(c, 'SELECT * FROM student_orders WHERE id=$1 FOR UPDATE', [id(v)]);
@@ -127,7 +127,7 @@ export async function listStudentOrderTeacherBooklets(db, teacherId, stageValue,
   return (await db.query(
     `SELECT b.id, b.title, b.owner_teacher_id, b.educational_stage, b.grade_year,
             b.subject_name, tb.student_sell_price AS selling_price,
-            tb.teacher_commission_per_copy AS teacher_commission, b.booklet_kind
+            tb.teacher_commission_per_copy AS agreement_teacher_commission, b.booklet_kind
      FROM books b
      JOIN teachers t ON t.id=b.owner_teacher_id AND t.is_active=true
      JOIN teacher_books tb ON tb.book_id=b.id AND tb.teacher_id=t.id AND tb.is_active=true
@@ -169,6 +169,11 @@ export function summarizeTeacherCommissions(booklets, commissions) {
 }
 
 export function mergeTeacherLedgerRows(transactions, orders, allocationReversals = [], allocations = []) {
+  const signedMoney = value => {
+    const textValue = typeof value === 'number' ? value.toFixed(2) : typeof value === 'string' ? value.trim() : '';
+    need(/^-?\d{1,9}(\.\d{1,2})?$/.test(textValue), 'INVALID_AMOUNT', 422);
+    return textValue;
+  };
   const rows = [];
   for (const transaction of transactions || []) {
     const amount = money(transaction.amount);
@@ -178,7 +183,7 @@ export function mergeTeacherLedgerRows(transactions, orders, allocationReversals
       eventType: type,
       occurredAt: transaction.occurred_at,
       amount,
-      cashEffect: money(transaction.balance_effect ?? '0'),
+      cashEffect: signedMoney(transaction.balance_effect ?? '0'),
       debtEffect: type === 'DEBT_SETTLEMENT' ? fromPiasters(-toPiasters(amount)) : '0.00',
       notes: transaction.notes || '',
       reference: transaction.reference_number || '',
@@ -240,6 +245,11 @@ export function mergeTeacherLedgerRows(transactions, orders, allocationReversals
 export async function listTeacherAccountLedger(db, teacherId, query, user) {
   const tid = id(teacherId);
   await getTeacherAccountSummary(db, tid, user);
+  if (query.get('fromDate') && query.get('toDate')) {
+    const from = optDate(query.get('fromDate'));
+    const to = optDate(query.get('toDate'));
+    need(from <= to, 'INVALID_DATE_RANGE', 422);
+  }
   const dateSql = (column, params, conditions) => {
     if (query.get('fromDate')) { params.push(optDate(query.get('fromDate'))); conditions.push(`${column} >= $${params.length}::date`); }
     if (query.get('toDate')) { params.push(optDate(query.get('toDate'))); conditions.push(`${column} < ($${params.length}::date + 1)`); }
@@ -308,6 +318,11 @@ export async function listStudentOrders(db, query, user) {
   if (query.get('deliveryStatus')) { params.push(query.get('deliveryStatus')); conds.push(`delivery_status = $${params.length}`); }
   if (query.get('fromDate')) { params.push(optDate(query.get('fromDate'))); conds.push(`created_at >= $${params.length}::date`); }
   if (query.get('toDate')) { params.push(optDate(query.get('toDate'))); conds.push(`created_at < ($${params.length}::date + 1)`); }
+  if (query.get('fromDate') && query.get('toDate')) {
+    const from = optDate(query.get('fromDate'));
+    const to = optDate(query.get('toDate'));
+    need(from <= to, 'INVALID_DATE_RANGE', 422);
+  }
   const search = query.get('search')?.trim();
   if (search) {
     params.push(`%${search}%`);
@@ -397,10 +412,8 @@ export async function createStudentOrder(c, b, user, role) {
   const bookItems = Array.isArray(b.items) ? b.items : [];
   const freePrintItems = Array.isArray(b.freePrinting) ? b.freePrinting : Array.isArray(b.freePrintItems) ? b.freePrintItems : [];
   need(bookItems.length + freePrintItems.length > 0, 'ITEMS_REQUIRED');
-  const studentPhone = text(b.studentPhone, 'STUDENT_PHONE_REQUIRED', 40);
-  const guardianPhone = text(b.guardianPhone, 'GUARDIAN_PHONE_REQUIRED', 40);
+  const studentPhone = text(b.studentPhone ?? b.phone, 'STUDENT_PHONE_REQUIRED', 40);
   need(/^[0-9+\-\s()]{5,40}$/.test(studentPhone), 'INVALID_PHONE', 422);
-  need(/^[0-9+\-\s()]{5,40}$/.test(guardianPhone), 'INVALID_PHONE', 422);
   const preparedBooks = [];
   for (const i of bookItems) {
     const bookId = id(i.bookId);
@@ -435,15 +448,23 @@ export async function createStudentOrder(c, b, user, role) {
     ? resolveStudentFreePrintPrice((await one(c, "SELECT value FROM settings WHERE key='free_print_unit_price'"))?.value)
     : null;
   const orderDate = optDate(b.orderDate ?? b.date);
+  const deliveryDate = optDate(b.deliveryDate ?? b.dueDate);
+  const paidAmount = paidAmountOrZero(b.paidAmount ?? b.initialPaidAmount);
+  let totalPiasters = 0;
+  for (const { input: i, pricing } of preparedBooks) totalPiasters += toPiasters(pricing.unitPrice) * qty(i.quantity);
+  for (const i of freePrintItems) totalPiasters += toPiasters(freePrintPrice) * qty(i.quantity);
+  need(toPiasters(paidAmount) <= totalPiasters, 'OVERPAYMENT', 409);
+  const paidMethod = paymentMethod(b.paidPaymentMethod ?? b.paymentMethod, true);
+  const paidReference = optText(b.paidReference ?? b.reference, 100);
+  const paidNotes = optText(b.paidNotes ?? b.notes, 500);
   const o = await one(c,
-    `INSERT INTO student_orders(teacher_id, student_name, student_phone, guardian_phone, status, notes, created_by, created_at)
-     VALUES($1, $2, $3, $4, 'RECORDED', $5, $6, coalesce($7::date, now())) RETURNING id`,
-    [primaryTeacherId, text(b.studentName), studentPhone, guardianPhone, optText(b.notes, 1000), user, orderDate]
+    `INSERT INTO student_orders(teacher_id, student_name, student_phone, guardian_phone, paid_amount, delivery_date, status, notes, created_by, created_at)
+     VALUES($1, $2, $3, $3, $4, coalesce($5::date, coalesce($6::date, now()::date) + 2), 'RECORDED', $7, $8, coalesce($6::date, now())) RETURNING id`,
+    [primaryTeacherId, text(b.studentName), studentPhone, paidAmount, deliveryDate, orderDate, optText(b.notes, 1000), user]
   );
-  await c.query(`UPDATE student_orders SET order_number='SO-'||id WHERE id=$1`, [o.id]);
+  await c.query(`UPDATE student_orders SET order_number='SO-'||id, invoice_number='SO-'||LPAD(id::text, 8, '0') WHERE id=$1`, [o.id]);
 
   for (const { input: i, book, pricing } of preparedBooks) {
-    // The selected price is resolved server-side and snapshotted for accounting history.
     await c.query(
       `INSERT INTO student_order_items(student_order_id, book_id, teacher_id, quantity, unit_sell_price,
          teacher_commission_per_copy, item_notes, orientation, item_type, educational_stage, grade_year, subject_name)
@@ -460,7 +481,16 @@ export async function createStudentOrder(c, b, user, role) {
       [o.id, optText(i.description, 300), qty(i.quantity), freePrintPrice, optText(i.notes, 300)]
     );
   }
-  await log(c, user, 'STUDENT_ORDER_CREATED', 'student_order', o.id, primaryTeacherId, { studentName: b.studentName, bookItems: bookItems.length, freePrintItems: freePrintItems.length }, `إنشاء طلب طالب SO-${o.id}`);
+  if (toPiasters(paidAmount) > 0) {
+    await c.query(
+      `INSERT INTO student_order_payments(student_order_id, amount, paid_at, payment_method, reference_number, notes, received_by)
+       VALUES($1, $2, coalesce($3::date, now()), $4, $5, $6, $7)`,
+      [o.id, paidAmount, orderDate, paidMethod, paidReference, paidNotes || 'دفعة عند التسجيل', user]
+    );
+  }
+  await log(c, user, 'STUDENT_ORDER_CREATED', 'student_order', o.id, primaryTeacherId,
+    { studentName: b.studentName, bookItems: bookItems.length, freePrintItems: freePrintItems.length, paidAmount, deliveryDate: deliveryDate ?? null },
+    `إنشاء طلب طالب SO-${o.id}`);
   return one(c, 'SELECT * FROM v_student_orders WHERE id=$1', [o.id]);
 }
 
@@ -468,13 +498,16 @@ export async function updateStudentOrder(c, orderId, b, user, role) {
   staffOrOwner(role);
   const o = await lockOrder(c, orderId);
   const studentName = b.studentName !== undefined ? text(b.studentName) : o.student_name;
-  const studentPhone = b.studentPhone !== undefined ? optText(b.studentPhone, 40) : o.student_phone;
+  const studentPhone = b.studentPhone !== undefined ? text(b.studentPhone, 'STUDENT_PHONE_REQUIRED', 40) : o.student_phone;
+  if (b.studentPhone !== undefined) need(/^[0-9+\-\s()]{5,40}$/.test(studentPhone), 'INVALID_PHONE', 422);
+  const deliveryDate = b.deliveryDate !== undefined ? optDate(b.deliveryDate) : o.delivery_date;
+  if (b.deliveryDate !== undefined && deliveryDate) need(/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate), 'INVALID_DATE', 422);
   const notes = b.notes !== undefined ? optText(b.notes, 1000) : o.notes;
   await c.query(
-    'UPDATE student_orders SET student_name=$2, student_phone=$3, notes=$4, updated_at=now() WHERE id=$1',
-    [o.id, studentName, studentPhone, notes]
+    'UPDATE student_orders SET student_name=$2, student_phone=$3, guardian_phone=$3, delivery_date=$4, notes=$5, updated_at=now() WHERE id=$1',
+    [o.id, studentName, studentPhone, deliveryDate, notes]
   );
-  await log(c, user, 'STUDENT_ORDER_UPDATED', 'student_order', o.id, o.teacher_id, { studentName }, `تحديث بيانات طلب طالب SO-${o.id}`);
+  await log(c, user, 'STUDENT_ORDER_UPDATED', 'student_order', o.id, o.teacher_id, { studentName, deliveryDate }, `تحديث بيانات طلب طالب SO-${o.id}`);
   return one(c, 'SELECT * FROM v_student_orders WHERE id=$1', [o.id]);
 }
 
@@ -557,6 +590,8 @@ export async function payStudent(c, b, user, role) {
   staffOrOwner(role);
   const o = await lockOrder(c, b.orderId);
   const amount = positive(b.amount);
+  const summary = await one(c, 'SELECT outstanding FROM v_student_orders WHERE id=$1', [o.id]);
+  need(Number(summary?.outstanding || 0) >= Number(amount), 'OVERPAYMENT', 409);
   const payDate = optDate(b.paymentDate ?? b.date);
   const method = paymentMethod(b.method ?? b.paymentMethod) ?? 'CASH';
   const p = await one(c,
@@ -610,6 +645,14 @@ export async function deliver(c, b, user, role) {
   }
 
   need(list.length > 0 && list.every(([x]) => items.some(i => i.id === x)), 'NOTHING_TO_DELIVER');
+  const seenDeliveryItems = new Set();
+  for (const [item, n] of list) {
+    need(!seenDeliveryItems.has(item), 'DUPLICATE_DELIVERY_ITEM', 422);
+    seenDeliveryItems.add(item);
+    const remaining = items.find(i => i.id === item);
+    need(remaining && n <= Number(remaining.left), 'DELIVERY_EXCEEDS_REMAINING', 409);
+  }
+
   for (const [item, n] of list) {
     await c.query(
       'INSERT INTO student_deliveries(student_order_item_id, quantity, delivered_at, delivered_by, notes) VALUES($1, $2, coalesce($3::date, now()), $4, $5)',

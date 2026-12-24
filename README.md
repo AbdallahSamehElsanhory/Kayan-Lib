@@ -29,15 +29,13 @@ Copy `.env.example` to `.env` in the project root and set real values:
 
 ### 3. Run database migrations
 
-One single idempotent command handles both fresh databases and upgrading existing ones:
+Initialize an empty database using the consolidated schema:
 
 ```bash
 npm run migrate
 ```
 
-Migration order: `001_baseline.sql` → `002_safeguards.sql` → `003_commission.sql` → `004_stage2.sql` → `005_cancellations.sql` → `006_recovery.sql` → `007_complete.sql` → `008_business_refactor.sql` → `009_refinement.sql` → `010_kayan_frontend_workflows.sql` → `011_multi_teacher_free_print.sql` → `012_student_multi_teacher_free_print.sql` → `013_teacher_order_fulfillment_notifications.sql` → `014_student_order_teacher_backfill_repair.sql` → `015_student_independent_pricing.sql` → `016_teacher_module_reporting.sql` → `017_student_order_catalog_separation.sql` → `018_teacher_order_delivery_safeguard.sql`.
-
-Use the numbered migrations for both fresh and existing databases so the migration ledger remains consistent; do not substitute the older `Full Schematic.sql` for the latest migrations.
+The initializer is `db/Phase one.sql`. The command leaves an already initialized database unchanged. Older installations must be upgraded using their historical migrations before using this initializer.
 
 ### 4. Create the initial Owner account
 
@@ -45,15 +43,7 @@ Use the numbered migrations for both fresh and existing databases so the migrati
 OWNER_USERNAME=owner OWNER_PASSWORD='choose-a-strong-10-plus-char-password' npm run create-owner
 ```
 
-### 5. (Optional) Load fictional demo seed data
-
-Development/testing only — refuses to run when `NODE_ENV=production`:
-
-```bash
-npm run seed
-```
-
-### 6. Build and start the application
+### 5. Build and start the application
 
 Development mode:
 

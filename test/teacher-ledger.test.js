@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as stage2 from '../src/stage2.js';
+import * as services from '../src/services.js';
 
 const summarize = (...args) => stage2.summarizeTeacherCommissions(...args);
 const mergeLedger = (...args) => stage2.mergeTeacherLedgerRows(...args);
@@ -60,4 +61,19 @@ test('teacher account ledger includes allocated payments and reversals without d
     ['TEACHER_ORDER_CANCELLED', '9.00', '0.00', '-9.00'],
     ['TEACHER_PAYMENT_REVERSAL', '2.00', '0.00', '2.00'],
   ]);
+});
+
+test('teacher account ledger accepts negative balance effects for settlements and withdrawals', () => {
+  const rows = mergeLedger([
+    { id: '12', transaction_type: 'DEBT_SETTLEMENT', amount: '20.00', balance_effect: '-20.00', occurred_at: '2026-03-02T10:00:00Z' },
+  ], []);
+
+  assert.equal(rows[0].cashEffect, '-20.00');
+  assert.equal(rows[0].debtEffect, '-20.00');
+});
+
+test('teacher order paid amount accepts explicit zero', () => {
+  assert.equal(services.paidAmountOrZero('0'), '0.00');
+  assert.equal(services.paidAmountOrZero(''), '0.00');
+  assert.equal(services.paidAmountOrZero('25.50'), '25.50');
 });

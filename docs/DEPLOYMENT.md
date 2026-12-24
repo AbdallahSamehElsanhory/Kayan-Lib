@@ -23,7 +23,7 @@ pg_restore -d "postgres://USER:PASSWORD@localhost:5432/library_restored" backup_
 ## Upgrading an Existing Installation
 1. Take a full `pg_dump` backup first.
 2. Deploy the new application code.
-3. Run `npm run migrate` — it tracks applied versions in `schema_migrations`, automatically detects legacy manual migrations `001`–`006`, and applies only new migrations (e.g. `007_complete.sql`).
+3. Run `npm run migrate` for a fresh database. The initializer leaves an existing current database unchanged. Older installations require their historical migrations before deploying this version.
 4. Restart the Next.js application process (`pm2 restart library` or the equivalent systemd/container restart command). Do not start a separate API process.
 
 ## Security Notes

@@ -51,6 +51,13 @@ export const positive = v => {
   return s;
 };
 
+export const paidAmountOrZero = v => {
+  if (v === undefined || v === null || v === '') return '0.00';
+  const s = money(v);
+  const [whole, frac = ''] = s.split('.');
+  return `${whole}.${frac.padEnd(2, '0')}`;
+};
+
 export const paymentMethod = (v, required = false) => {
   if (v === undefined || v === null || v === '') {
     if (required) throw new AppError('INVALID_PAYMENT_METHOD', 422);
@@ -419,7 +426,7 @@ export const createBook = async (c, b, user, role) => {
     if (stage && grade) {
       const normalizedStage = String(stage).toUpperCase();
       const normalizedGrade = String(grade).toUpperCase();
-      need(normalizedStage === 'PRIMARY' || ['FIRST','SECOND','THIRD'].includes(normalizedGrade), 'INVALID_STAGE_GRADE_COMBINATION', 422);
+      need(normalizedStage === 'PRIMARY' || (['PREPARATORY','SECONDARY'].includes(normalizedStage) && ['FIRST','SECOND','THIRD'].includes(normalizedGrade)), 'INVALID_STAGE_GRADE_COMBINATION', 422);
     }
     const portraitPrice = b.portraitPrice === undefined && b.externalPortraitPrice === undefined
       ? null : optionalMoney(b.portraitPrice ?? b.externalPortraitPrice);
@@ -453,7 +460,7 @@ export const createBook = async (c, b, user, role) => {
   if (stage && grade) {
     const normalizedStage = String(stage).toUpperCase();
     const normalizedGrade = String(grade).toUpperCase();
-    need(normalizedStage === 'PRIMARY' || ['FIRST','SECOND','THIRD'].includes(normalizedGrade), 'INVALID_STAGE_GRADE_COMBINATION', 422);
+    need(normalizedStage === 'PRIMARY' || (['PREPARATORY','SECONDARY'].includes(normalizedStage) && ['FIRST','SECOND','THIRD'].includes(normalizedGrade)), 'INVALID_STAGE_GRADE_COMBINATION', 422);
   }
   const normalizedStage = stage ? String(stage).toUpperCase() : null;
   const normalizedGrade = grade ? String(grade).toUpperCase() : null;
@@ -501,7 +508,7 @@ export const updateBook = async (c, bookId, b, user, role) => {
     const grade = gradeInput === undefined ? existing.grade_year : optText(gradeInput, 30)?.toUpperCase() ?? null;
     need(stage === null || ['PRIMARY','PREPARATORY','SECONDARY'].includes(stage), 'INVALID_EDUCATIONAL_STAGE', 422);
     need(grade === null || ['FIRST','SECOND','THIRD','FOURTH','FIFTH','SIXTH'].includes(grade), 'INVALID_GRADE_YEAR', 422);
-    if (stage && grade) need(stage === 'PRIMARY' || ['FIRST','SECOND','THIRD'].includes(grade), 'INVALID_STAGE_GRADE_COMBINATION', 422);
+    if (stage && grade) need(stage === 'PRIMARY' || (['PREPARATORY','SECONDARY'].includes(stage) && ['FIRST','SECOND','THIRD'].includes(grade)), 'INVALID_STAGE_GRADE_COMBINATION', 422);
     const portraitInput = b.portraitPrice ?? b.externalPortraitPrice;
     const landscapeInput = b.landscapePrice ?? b.externalLandscapePrice;
     const portraitPrice = portraitInput === undefined ? existing.external_portrait_price : optionalMoney(portraitInput);
@@ -807,7 +814,7 @@ export async function createTeacherOrder(c, b, user, role, authTeacherId = null)
   need(Array.isArray(b.items) && b.items.length > 0, 'ITEMS_REQUIRED');
   const orderDate = optDate(b.orderDate ?? b.date);
   const dueDate = optDate(b.dueDate);
-  const paidInput = b.paidAmount === undefined || b.paidAmount === null || b.paidAmount === '' ? '0.00' : positive(b.paidAmount);
+  const paidInput = paidAmountOrZero(b.paidAmount);
   const o = await one(c,
     `INSERT INTO teacher_orders(teacher_id, status, notes, created_by, created_at, due_date, paid_amount, delivery_status, payment_status)
     VALUES($1, 'RECORDED', $2, $3, coalesce($4::date, now()), $5::date, 0, 'REGISTERED', 'UNPAID') RETURNING id`,
@@ -1098,42 +1105,32 @@ export async function settleTeacherDebtFromBalance(c, teacherId, b, user, role) 
       const outP = toPiasters(o.outstanding);
       const takeP = Math.min(remP, outP);
       if (takeP > 0) {
-        allocs.push([String(o.order_id), fromPiasters(takeP)]);
+        allocs.push([o.order_id, takeP]);
         remP -= takeP;
       }
     }
+    need(remP <= 0, 'INSUFFICIENT_CASH', 422);
   }
-
-  if (totalP > cashBalanceP) throw new AppError('INSUFFICIENT_ACCOUNT_BALANCE', 409);
-  if (totalP > totalDebtP) throw new AppError('ALLOCATION_EXCEEDS_ORDER_OUTSTANDING', 409);
-  need(allocs.length > 0, 'ALLOCATIONS_REQUIRED');
-
-  const settledAmount = fromPiasters(totalP);
-  const note = optText(b.notes, 500) ?? 'دفع مديونية المدرس من الرصيد المتاح';
+  const note = optText(b.notes, 500);
   const tx = await one(c,
-    `INSERT INTO account_transactions(account_id, transaction_type, amount, balance_effect, occurred_at, notes, created_by)
-     VALUES($1, 'DEBT_SETTLEMENT', $2::numeric, -$2::numeric, coalesce($3::date, now()), $4, $5)
-     RETURNING id, amount, occurred_at`,
-    [acc.id, settledAmount, optDate(b.date), note, user]
+    `INSERT INTO account_transactions(account_id, transaction_type, amount, balance_effect, occurred_at, payment_method, notes, created_by)
+     SELECT id, 'TEACHER_PAYMENT', $2, 0, coalesce($3::date, now()), 'CASH', 'سداد ديون طلبات مدرس', $4
+     FROM teacher_accounts WHERE teacher_id=$1 RETURNING id`,
+    [tid, totalP, optDate(b.date), user]
   );
-
+  await c.query(
+    'INSERT INTO teacher_order_payments(teacher_order_id, account_transaction_id, amount, notes) VALUES($1,$2,$3,$4)',
+    [openOrders[0].order_id, tx.id, totalP, 'سداد ديون طلبات مدرس']
+  );
   for (const [oid, amt] of allocs) {
     await c.query(
       'INSERT INTO teacher_order_payments(teacher_order_id, account_transaction_id, amount, notes) VALUES($1, $2, $3, $4)',
       [oid, tx.id, amt, note]
     );
   }
-
-  await log(c, user, 'TEACHER_DEBT_SETTLED_FROM_BALANCE', 'account_transaction', tx.id, tid,
-    { settledAmount, allocations: allocs }, `دفع مديونية المدرس من الرصيد المتاح بقيمة ${settledAmount}`);
-
-  const summary = await one(c, 'SELECT order_debt, cash_balance FROM v_teacher_summary WHERE teacher_id=$1', [tid]);
-  return {
-    transactionId: tx.id,
-    teacherId: tid,
-    settledAmount,
-    allocations: allocs.map(([teacherOrderId, amount]) => ({ teacherOrderId, amount })),
-    cashBalance: summary.cash_balance,
-    orderDebt: summary.order_debt,
-  };
+  await c.query(`UPDATE teacher_orders SET payment_status=CASE WHEN paid_amount >= total THEN 'PAID' ELSE 'PARTIAL' END, updated_at=now() WHERE id=$1`, [openOrders[0].order_id]);
+  await log(c, user, 'TEACHER_DEBT_SETTLED', 'teacher_order', openOrders[0].order_id, tid,
+    { total: totalP, allocations: allocs },
+    `سداد ديون طلب المدرس ${allocs.map(a => `#${a[0]}`).join(', ')}`);
+  return { id: tx.id, transactionId: tx.id, amount: totalP, paymentStatus: 'PARTIAL' };
 }

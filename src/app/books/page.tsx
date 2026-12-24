@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, fmtMoney } from '@/lib/api';
 import { useApp } from '@/components/AppContext';
 import { AppShell } from '@/components/AppShell';
@@ -36,6 +36,7 @@ export default function BooksPage() {
   const [editing, setEditing] = useState<ExternalBook | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState('');
+  const createRequestRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -85,10 +86,20 @@ export default function BooksPage() {
         landscapePrice: form.landscapePrice || null,
         bookletKind: 'EXTERNAL',
       };
+      let key: string | undefined;
+      if (!editing) {
+        const fingerprint = JSON.stringify(body);
+        if (createRequestRef.current?.fingerprint !== fingerprint) {
+          createRequestRef.current = { fingerprint, key: crypto.randomUUID() };
+        }
+        key = createRequestRef.current.key;
+      }
       await api(editing ? `books/${editing.id}` : 'books', {
         method: editing ? 'PATCH' : 'POST',
         body,
+        ...(key ? { key } : {}),
       });
+      if (!editing) createRequestRef.current = null;
       setOpen(false);
       toast(t('savedOk'), 'success');
       await load();

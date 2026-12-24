@@ -10,9 +10,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
-    "seed": "node --env-file-if-exists=.env scripts/seed.js",
     "create-owner": "node --env-file-if-exists=.env scripts/create-owner.js",
-    "check": "node --check src/services.js && node --check src/stage2.js && node --check src/cancel.js && node --check src/telegram.js && node --check src/admin.js && node --check src/reports.js && node --check src/teacher-reports.js && node --check src/lib/next-backend.js && node --check scripts/migrate.js && node --check scripts/seed.js && node --check scripts/create-owner.js"
+    "check": "node --check src/services.js && node --check src/stage2.js && node --check src/cancel.js && node --check src/telegram.js && node --check src/admin.js && node --check src/reports.js && node --check src/teacher-reports.js && node --check src/lib/next-backend.js && node --check scripts/migrate.js && node --check scripts/create-owner.js"
   },
   "engines": {
     "node": ">=20.6.0"

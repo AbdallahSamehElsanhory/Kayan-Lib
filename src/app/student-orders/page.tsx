@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { PAYMENT_METHOD_CODES, api, fmtDate, fmtMoney } from '@/lib/api';
+import { PAYMENT_METHOD_CODES, api, downloadPdf, fmtDate, fmtMoney } from '@/lib/api';
 import { filterExternalBooks, resetBookletForGrade, resetBookletForTeacher, studentOrderItemPayload } from '@/lib/student-order-catalog.js';
 import { useApp } from '@/components/AppContext';
 import { AppShell } from '@/components/AppShell';
@@ -51,8 +51,9 @@ function StudentOrdersContent() {
   const [createOpen, setCreateOpen] = useState(params.get('new') === '1');
   const [sName, setSName] = useState('');
   const [sPhone, setSPhone] = useState('');
-  const [sGuardianPhone, setSGuardianPhone] = useState('');
   const [sDate, setSDate] = useState('');
+  const [sDeliveryDate, setSDeliveryDate] = useState('');
+  const [sPaidAmount, setSPaidAmount] = useState('0');
   const [sNotes, setSNotes] = useState('');
   const [sRows, setSRows] = useState<OrderBookRow[]>([]);
   const [sFreeRows, setSFreeRows] = useState<{ description: string; quantity: number }[]>([]);
@@ -197,12 +198,14 @@ function StudentOrdersContent() {
     setSErr('');
     setSBusy(true);
     try {
-      await api('student-orders', {
+      const res = await api('student-orders', {
         body: {
           studentName: sName,
           studentPhone: sPhone,
-          guardianPhone: sGuardianPhone,
+          paidAmount: sPaidAmount || '0',
+          paidPaymentMethod: 'CASH',
           orderDate: sDate || undefined,
+          deliveryDate: sDeliveryDate || undefined,
           notes: sNotes || undefined,
           items: sRows.map(studentOrderItemPayload),
           freePrinting: sFreeRows.map(row => ({
@@ -214,10 +217,13 @@ function StudentOrdersContent() {
       setCreateOpen(false);
       setSName('');
       setSPhone('');
-      setSGuardianPhone('');
+      setSDate('');
+      setSDeliveryDate('');
+      setSPaidAmount('0');
       setSNotes('');
       setSRows([]);
       setSFreeRows([]);
+      if (res?.data?.id) setDetail(res.data);
       toast(t('savedOk'), 'success');
       load();
     } catch (e: any) {
@@ -402,7 +408,27 @@ function StudentOrdersContent() {
               <option value="DELIVERED">{t('st_DELIVERED')}</option>
             </select>
           </div>
-          <button type="button" onClick={() => { setSErr(''); setSKey(crypto.randomUUID()); setCreateOpen(true); }} className={btnPrimary}>
+          <button
+            type="button"
+            onClick={() => {
+              const now = new Date();
+              const localDate = (value: Date) => {
+                const year = value.getFullYear();
+                const month = String(value.getMonth() + 1).padStart(2, '0');
+                const day = String(value.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+              };
+              const delivery = new Date(now);
+              delivery.setDate(delivery.getDate() + 2);
+              setSDate(localDate(now));
+              setSDeliveryDate(localDate(delivery));
+              setSPaidAmount('0');
+              setSErr('');
+              setSKey(crypto.randomUUID());
+              setCreateOpen(true);
+            }}
+            className={btnPrimary}
+          >
             <i className="fa-solid fa-plus" aria-hidden="true" />
             <span>{t('btnNewStudentOrder')}</span>
           </button>
@@ -453,12 +479,16 @@ function StudentOrdersContent() {
               <input type="tel" required pattern="[0-9+\\-\\s()]{5,40}" value={sPhone} onChange={e => { setSPhone(e.target.value); setSKey(crypto.randomUUID()); }} className={inputCls} />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[13px] font-medium">{t('guardianPhone')}</label>
-              <input type="tel" required pattern="[0-9+\\-\\s()]{5,40}" value={sGuardianPhone} onChange={e => { setSGuardianPhone(e.target.value); setSKey(crypto.randomUUID()); }} className={inputCls} />
-            </div>
-            <div className="flex flex-col gap-1">
               <label className="text-[13px] font-medium">{t('date')}</label>
               <input type="date" value={sDate} onChange={e => setSDate(e.target.value)} className={inputCls} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{lang === 'ar' ? 'تاريخ التسليم' : 'Delivery date'}</label>
+              <input type="date" value={sDeliveryDate} onChange={e => setSDeliveryDate(e.target.value)} className={inputCls} />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[13px] font-medium">{lang === 'ar' ? 'المدفوع عند التسجيل' : 'Paid at registration'}</label>
+              <input type="number" min="0" step="0.01" value={sPaidAmount} onChange={e => setSPaidAmount(e.target.value)} className={inputCls} />
             </div>
           </div>
 
@@ -737,6 +767,8 @@ function StudentOrdersContent() {
             </div>
             <p className="text-[13px] text-[var(--text-secondary)] m-0">
               {detail.teacher || t('freePrinting')} | {detail.student_phone || '—'} | {detail.delivered}/{detail.ordered - detail.cancelled}
+              {detail.delivery_date ? ` | ${lang === 'ar' ? 'التسليم' : 'Delivery'}: ${fmtDate(detail.delivery_date, lang)}` : ''}
+              {detail.invoice_number ? ` | ${detail.invoice_number}` : ''}
             </p>
             <DataTable
               columns={[t('studentOrderItem'), { label: t('quantity'), num: true }, { label: t('st_DELIVERED'), num: true }, { label: t('st_CANCELLED'), num: true }, { label: t('remaining'), num: true }, { label: t('fixedSellPrice'), num: true }]}
@@ -773,6 +805,15 @@ function StudentOrdersContent() {
                 ])}
               />
             </div>
+            {detail.invoice_number ? (
+              <button
+                type="button"
+                onClick={() => downloadPdf(`student-orders/${detail.id}/pdf`, `${detail.invoice_number || `SO-${detail.id}`}.pdf`).catch((err: any) => toast(err.message, 'error'))}
+                className={btnSecondary}
+              >
+                {lang === 'ar' ? 'تحميل الفاتورة' : 'Download invoice'}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </Modal>

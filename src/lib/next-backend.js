@@ -6,7 +6,7 @@ import * as three from '../cancel.js';
 import * as tg from '../telegram.js';
 import * as admin from '../admin.js';
 import * as reports from '../reports.js';
-import { createSimpleReportPdf as renderSimpleReportPdf, createTeacherOrderPdf as renderTeacherOrderPdf } from './pdf-report.js';
+import { createSimpleReportPdf as renderSimpleReportPdf, createTeacherOrderPdf as renderTeacherOrderPdf, createStudentOrderPdf as renderStudentOrderPdf } from './pdf-report.js';
 
 const { DATABASE_URL, SESSION_SECRET } = process.env;
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required');
@@ -21,6 +21,11 @@ const createSimpleReportPdf = async options => renderSimpleReportPdf({
 });
 
 const createTeacherOrderPdf = async (order, contact) => renderTeacherOrderPdf(
+  order,
+  contact ?? await admin.getOwnerContact(pool)
+);
+
+const createStudentOrderPdf = async (order, contact) => renderStudentOrderPdf(
   order,
   contact ?? await admin.getOwnerContact(pool)
 );
@@ -216,6 +221,11 @@ export async function handleApiRequest(request, pathParts) {
       const detail = await s.getTeacherOrderDetail(pool, m[1], u);
       const pdf = await createTeacherOrderPdf(detail);
       return { status: 200, body: pdf, pdf: true, filename: `${detail.invoice_number || `TO-${m[1]}`}.pdf`, requestId };
+    }
+    if (method === 'GET' && (m = apiPath.match(/^student-orders\/(\d+)\/pdf$/))) {
+      const detail = await two.getStudentOrderDetail(pool, m[1], u);
+      const pdf = await createStudentOrderPdf(detail);
+      return { status: 200, body: pdf, pdf: true, filename: `${detail.invoice_number || `SO-${m[1]}`}.pdf`, requestId };
     }
 
     if (method === 'GET' && (m = apiPath.match(/^teachers\/(\d+)\/account\/transactions(?:\/(export|pdf))?$/))) {

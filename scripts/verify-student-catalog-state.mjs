@@ -3,8 +3,8 @@ import pg from 'pg';
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 try {
-  const migration = await client.query("SELECT count(*)::int AS applied FROM schema_migrations WHERE version='017_student_order_catalog_separation.sql'");
-  assert.equal(migration.rows[0].applied, 1, 'catalog migration 017 must be recorded');
+  const catalog = await client.query("SELECT to_regclass('public.idx_books_student_external_catalog') IS NOT NULL AS present");
+  assert.equal(catalog.rows[0].present, true, 'student catalog index must exist');
   const books = (await client.query(`
     SELECT booklet_kind, count(*)::int AS count,
            count(*) FILTER (WHERE owner_teacher_id IS NOT NULL)::int AS owned,
@@ -23,5 +23,5 @@ try {
            count(*) FILTER (WHERE soi.item_type <> 'TEACHER_BOOKLET')::int AS non_booklet_commissions
     FROM teacher_commissions tc JOIN student_order_items soi ON soi.id=tc.student_order_item_id`);
   assert.equal(commissions.rows[0].non_booklet_commissions, 0);
-  console.log(JSON.stringify({ migration017: 'APPLIED', books, studentOrderItems: items, commissions: commissions.rows[0] }, null, 2));
+  console.log(JSON.stringify({ catalog: 'PRESENT', books, studentOrderItems: items, commissions: commissions.rows[0] }, null, 2));
 } finally { await client.end(); }
